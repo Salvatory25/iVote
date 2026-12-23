@@ -1,0 +1,219 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import type { Session, User } from '@supabase/supabase-js';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import type {
+  InstitutionMembership,
+  PermissionCode,
+  SystemRoleCode,
+  UserProfile,
+} from '@/types/domain';
+
+interface AuthContextValue {
+  user: User | null;
+  session: Session | null;
+  profile: UserProfile | null;
+  memberships: InstitutionMembership[];
+  activeMembership: InstitutionMembership | null;
+  setActiveInstitutionId: (institutionId: string) => void;
+  loading: boolean;
+  isConfigured: boolean;
+  hasPermission: (permission: PermissionCode) => boolean;
+  hasRole: (roles: SystemRoleCode[]) => boolean;
+  signOut: () => Promise<void>;
+  refreshAuthContext: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+interface RawMembershipRow {
+  id: string;
+  institution_id: string;
+  status: 'invited' | 'active' | 'suspended' | 'revoked';
+  roles: { code: SystemRoleCode; name: string } | null;
+  institutions: {
+    id: string;
+    name: string;
+    slug: string;
+    category: InstitutionMembership['institution']['category'];
+    status: InstitutionMembership['institution']['status'];
+    official_email: string;
+    country_code: string;
+    is_demo: boolean;
+  } | null;
+}
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [memberships, setMemberships] = useState<InstitutionMembership[]>([]);
+  const [activeInstitutionId, setActiveInstitutionIdState] = useState<string | null>(() => {
+    try {
+      return window.localStorage.getItem('ivote_active_institution');
+    } catch {
+      return null;
+    }
+  });
+  const [loading, setLoading] = useState<boolean>(true);
+
+  const loadUserDetails = useCallback(async (currentSession: Session | null) => {
+    if (!currentSession?.user || !isSupabaseConfigured) {
+      setProfile(null);
+      setMemberships([]);
+      setLoading(false);
+      return;
+    }
+
+    const userId = currentSession.user.id;
+    try {
+      const [{ data: profileData }, { data: membershipRows }] = await Promise.all([
+        supabase.from('user_profiles').select('*').eq('id', userId).maybeSingle(),
+        supabase
+          .from('institution_memberships')
+          .select(
+            'id, institution_id, status, roles(code, name), institutions(id, name, slug, category, status, official_email, country_code, is_demo)'
+          )
+          .eq('user_id', userId)
+          .eq('status', 'active'),
+      ]);
+
+      setProfile((profileData as UserProfile | null) ?? null);
+
+      const rows = (membershipRows as unknown as RawMembershipRow[] | null) ?? [];
+      const enriched: InstitutionMembership[] = await Promise.all(
+        rows
+          .filter((r) => r.roles && r.institutions)
+          .map(async (row) => {
+            const { data: perms } = await supabase.rpc('get_my_permissions', {
+              p_institution_id: row.institution_id,
+            });
+            const permissionCodes = ((perms as { permission_code: PermissionCode }[] | null) ?? []).map(
+              (p) => p.permission_code
+            );
+            return {
+              id: row.id,
+              institution_id: row.institution_id,
+              role_code: row.roles!.code,
+              role_name: row.roles!.name,
+              status: row.status,
+              institution: row.institutions!,
+              permissions: permissionCodes,
+            };
+          })
+      );
+
+      setMemberships(enriched);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setLoading(false);
+      return;
+    }
+
+    let mounted = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      setSession(data.session);
+      void loadUserDetails(data.session);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      void loadUserDetails(nextSession);
+    });
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [loadUserDetails]);
+
+  const setActiveInstitutionId = useCallback((institutionId: string) => {
+    setActiveInstitutionIdState(institutionId);
+    try {
+      window.localStorage.setItem('ivote_active_institution', institutionId);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const activeMembership = useMemo(() => {
+    if (memberships.length === 0) return null;
+    if (activeInstitutionId) {
+      const match = memberships.find((m) => m.institution_id === activeInstitutionId);
+      if (match) return match;
+    }
+    return memberships[0];
+  }, [memberships, activeInstitutionId]);
+
+  const hasPermission = useCallback(
+    (permission: PermissionCode) => {
+      if (profile?.is_super_admin) return true;
+      return activeMembership?.permissions.includes(permission) ?? false;
+    },
+    [profile, activeMembership]
+  );
+
+  const hasRole = useCallback(
+    (roles: SystemRoleCode[]) => {
+      if (profile?.is_super_admin && roles.includes('super_admin')) return true;
+      return activeMembership ? roles.includes(activeMembership.role_code) : false;
+    },
+    [profile, activeMembership]
+  );
+
+  const signOut = useCallback(async () => {
+    if (isSupabaseConfigured) {
+      await supabase.auth.signOut();
+    }
+    setSession(null);
+    setProfile(null);
+    setMemberships([]);
+  }, []);
+
+  const refreshAuthContext = useCallback(async () => {
+    await loadUserDetails(session);
+  }, [loadUserDetails, session]);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user: session?.user ?? null,
+      session,
+      profile,
+      memberships,
+      activeMembership,
+      setActiveInstitutionId,
+      loading,
+      isConfigured: isSupabaseConfigured,
+      hasPermission,
+      hasRole,
+      signOut,
+      refreshAuthContext,
+    }),
+    [
+      session,
+      profile,
+      memberships,
+      activeMembership,
+      setActiveInstitutionId,
+      loading,
+      hasPermission,
+      hasRole,
+      signOut,
+      refreshAuthContext,
+    ]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used within AuthProvider');
+  }
+  return ctx;
+}

@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --ivote-primary: #1D4ED8;
+    --ivote-navy: #0F172A;
+    --ivote-bg: #F8FAFC;
+    --ivote-surface: #FFFFFF;
+    --ivote-border: #E2E8F0;
+    --ivote-text: #111827;
+    --ivote-text-secondary: #64748B;
+  }
+
+  html {
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    color: var(--ivote-text);
+    background-color: var(--ivote-bg);
+  }
+
+  *:focus-visible {
+    outline: 2px solid #1D4ED8;
+    outline-offset: 2px;
+  }
+}
