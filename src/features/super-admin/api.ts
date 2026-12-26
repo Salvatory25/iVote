@@ -29,6 +29,14 @@ export interface InstitutionRow {
   suspended_reason: string | null;
   is_demo: boolean;
   created_at: string;
+  institution_memberships?: {
+    user_profiles: { full_name: string; email: string; phone: string | null } | null;
+    roles: { code: string; name: string } | null;
+  }[];
+  subscriptions?: {
+    status: string;
+    subscription_plans: { name: string } | null;
+  }[];
 }
 
 export interface SubscriptionPlanRow {
@@ -151,10 +159,12 @@ export async function fetchAllInstitutions(): Promise<InstitutionRow[]> {
   assertConfigured();
   const { data, error } = await supabase
     .from('institutions')
-    .select('*')
+    .select(
+      '*, institution_memberships(user_profiles(full_name, email, phone), roles(code, name)), subscriptions(status, subscription_plans(name))'
+    )
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return (data ?? []) as InstitutionRow[];
+  return (data ?? []) as unknown as InstitutionRow[];
 }
 
 export async function updateInstitutionStatus(params: {

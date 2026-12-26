@@ -348,14 +348,20 @@ export function SuperAdminInstitutionsPage() {
               <thead className="border-b border-border-subtle bg-surface-page text-xs font-semibold uppercase tracking-wider text-ink-secondary">
                 <tr>
                   <th className="px-4 py-3">Institution</th>
-                  <th className="px-4 py-3">Category</th>
+                  <th className="px-4 py-3">Primary Admin</th>
+                  <th className="px-4 py-3">Category &amp; Plan</th>
                   <th className="px-4 py-3">Verification Status</th>
                   <th className="px-4 py-3">Registered</th>
                   <th className="px-4 py-3 text-right">Super Admin Controls</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle">
-                {filtered.map((inst) => (
+                {filtered.map((inst) => {
+                  const primaryAdmin =
+                    inst.institution_memberships?.find((m) => m.roles?.code === 'institution_admin')
+                      ?.user_profiles ?? inst.institution_memberships?.[0]?.user_profiles;
+                  const activeSub = inst.subscriptions?.[0];
+                  return (
                   <tr key={inst.id} className="hover:bg-surface-page/50">
                     <td className="px-4 py-3.5">
                       <div className="font-medium text-ink-primary">
@@ -373,7 +379,24 @@ export function SuperAdminInstitutionsPage() {
                         </p>
                       ) : null}
                     </td>
-                    <td className="px-4 py-3.5 capitalize text-ink-secondary">{inst.category}</td>
+                    <td className="px-4 py-3.5">
+                      {primaryAdmin ? (
+                        <div>
+                          <p className="text-xs font-medium text-ink-primary">
+                            {primaryAdmin.full_name || 'Administrator'}
+                          </p>
+                          <p className="text-xs text-ink-secondary">{primaryAdmin.email}</p>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-ink-muted">Unassigned</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <p className="capitalize text-ink-primary">{inst.category}</p>
+                      <p className="text-xs text-ink-secondary">
+                        {activeSub?.subscription_plans?.name ?? 'No plan'}
+                      </p>
+                    </td>
                     <td className="px-4 py-3.5">
                       <Badge variant={statusBadgeVariant[inst.status]}>{inst.status}</Badge>
                       {inst.approved_at ? (
@@ -443,7 +466,8 @@ export function SuperAdminInstitutionsPage() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
