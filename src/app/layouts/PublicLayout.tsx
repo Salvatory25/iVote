@@ -120,41 +120,44 @@ export function PublicLayout() {
               <span className="text-base font-bold tracking-tight text-white">iVote</span>
             </div>
             <p className="text-sm leading-relaxed text-[#A8BEB9]">
-              {t('brand.tagline')} Multi-institution online voting management for universities,
-              companies, associations, cooperatives, SACCOs, and organizations.
+              {t('brand.tagline')} {t('footer.desc')}
             </p>
           </div>
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">Platform</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
+              {t('footer.platform')}
+            </h3>
             <ul className="mt-3 space-y-2 text-sm">
-              <li><Link to="/features" className="hover:text-[#D9F95B]">Features</Link></li>
-              <li><Link to="/how-it-works" className="hover:text-[#D9F95B]">How It Works</Link></li>
-              <li><Link to="/security" className="hover:text-[#D9F95B]">Security &amp; Privacy</Link></li>
-              <li><Link to="/pricing" className="hover:text-[#D9F95B]">Pricing</Link></li>
+              <li><Link to="/features" className="hover:text-[#D9F95B]">{t('nav.features')}</Link></li>
+              <li><Link to="/how-it-works" className="hover:text-[#D9F95B]">{t('nav.howItWorks')}</Link></li>
+              <li><Link to="/security" className="hover:text-[#D9F95B]">{t('nav.security')}</Link></li>
+              <li><Link to="/pricing" className="hover:text-[#D9F95B]">{t('nav.pricing')}</Link></li>
             </ul>
           </div>
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">Institution Access</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
+              {t('footer.access')}
+            </h3>
             <ul className="mt-3 space-y-2 text-sm">
-              <li><Link to="/register" className="hover:text-[#D9F95B]">Register Institution</Link></li>
-              <li><Link to="/login" className="hover:text-[#D9F95B]">Admin &amp; Voter Sign In</Link></li>
-              <li><Link to="/about" className="hover:text-[#D9F95B]">About iVote</Link></li>
-              <li><Link to="/contact" className="hover:text-[#D9F95B]">Contact Support</Link></li>
+              <li><Link to="/register" className="hover:text-[#D9F95B]">{t('footer.registerInst')}</Link></li>
+              <li><Link to="/login" className="hover:text-[#D9F95B]">{t('footer.adminSignIn')}</Link></li>
+              <li><Link to="/about" className="hover:text-[#D9F95B]">{t('footer.about')}</Link></li>
+              <li><Link to="/contact" className="hover:text-[#D9F95B]">{t('footer.contactSupport')}</Link></li>
             </ul>
           </div>
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">Governance Notice</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
+              {t('footer.governance')}
+            </h3>
             <p className="mt-3 text-xs leading-relaxed text-[#A8BEB9]">
-              Core principle: Verify the voter, protect the vote. Ballot secrecy is engineered via
-              separated identity and ballot storage boundaries. Independent third-party security
-              review is recommended prior to legally binding elections.
+              {t('footer.governanceText')}
             </p>
           </div>
         </div>
         <div className="border-t border-[#1D4E46]">
           <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-4 text-xs text-[#9BB4AE] sm:flex-row sm:px-6 lg:px-8">
-            <p>&copy; {new Date().getFullYear()} iVote Platform. All rights reserved.</p>
-            <p>Multi-Institution Online Voting Management SaaS</p>
+            <p>&copy; {new Date().getFullYear()} {t('footer.rights')}</p>
+            <p>{t('footer.subtitle')}</p>
           </div>
         </div>
       </footer>

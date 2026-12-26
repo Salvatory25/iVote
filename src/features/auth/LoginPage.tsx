@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/navigation/BrandLogo';
+import { LanguageSwitcher } from '@/components/navigation/LanguageSwitcher';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -93,9 +94,12 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-surface-page px-4 py-12">
-      <Link to="/" className="mb-6">
-        <BrandLogo />
-      </Link>
+      <div className="mb-6 flex w-full max-w-md items-center justify-between">
+        <Link to="/">
+          <BrandLogo />
+        </Link>
+        <LanguageSwitcher />
+      </div>
 
       <Card className="w-full max-w-md">
         <CardHeader>
@@ -114,7 +118,7 @@ export function LoginPage() {
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <div className="space-y-1.5">
-              <Label htmlFor="email">Email Address</Label>
+              <Label htmlFor="email">{t('auth.email')}</Label>
               <Input
                 id="email"
                 type="email"
@@ -129,12 +133,12 @@ export function LoginPage() {
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{t('auth.password')}</Label>
                 <Link
                   to="/forgot-password"
                   className="text-xs font-medium text-brand-primary hover:underline"
                 >
-                  Forgot password?
+                  {t('auth.forgotPassword')}
                 </Link>
               </div>
               <Input
@@ -149,14 +153,14 @@ export function LoginPage() {
             </div>
 
             <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? 'Signing in...' : 'Sign In'}
+              {isSubmitting ? t('auth.signingIn') : t('nav.signIn')}
             </Button>
           </form>
 
           <p className="pt-2 text-center text-xs text-ink-secondary">
-            New institution?{' '}
+            {t('auth.newInstitution')}{' '}
             <Link to="/register" className="font-medium text-brand-primary hover:underline">
-              Register your institution
+              {t('auth.registerLink')}
             </Link>
           </p>
         </CardContent>

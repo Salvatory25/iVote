@@ -5,15 +5,36 @@ export function LanguageSwitcher() {
   const { language, setLanguage } = useI18n();
 
   return (
-    <button
-      type="button"
-      onClick={() => setLanguage(language === 'en' ? 'sw' : 'en')}
-      className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-surface-card px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink-primary"
-      aria-label="Switch platform language"
-      title="Switch language (English / Kiswahili)"
+    <div
+      className="inline-flex items-center rounded-lg border border-border-subtle bg-surface-page p-0.5 text-xs font-semibold"
+      role="group"
+      aria-label="Language selector"
     >
-      <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-      <span>{language === 'en' ? 'EN' : 'SW'}</span>
-    </button>
+      <Globe className="mx-1.5 h-3.5 w-3.5 text-ink-secondary" aria-hidden="true" />
+      <button
+        type="button"
+        onClick={() => setLanguage('en')}
+        aria-pressed={language === 'en'}
+        className={`rounded-md px-2 py-1 transition-colors ${
+          language === 'en'
+            ? 'bg-[#133D36] text-white'
+            : 'text-ink-secondary hover:text-ink-primary'
+        }`}
+      >
+        EN
+      </button>
+      <button
+        type="button"
+        onClick={() => setLanguage('sw')}
+        aria-pressed={language === 'sw'}
+        className={`rounded-md px-2 py-1 transition-colors ${
+          language === 'sw'
+            ? 'bg-[#133D36] text-white'
+            : 'text-ink-secondary hover:text-ink-primary'
+        }`}
+      >
+        SW
+      </button>
+    </div>
   );
 }

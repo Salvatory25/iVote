@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/navigation/BrandLogo';
+import { LanguageSwitcher } from '@/components/navigation/LanguageSwitcher';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -118,9 +119,12 @@ export function RegisterPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-surface-page px-4 py-12">
-      <Link to="/" className="mb-6">
-        <BrandLogo />
-      </Link>
+      <div className="mb-6 flex w-full max-w-xl items-center justify-between">
+        <Link to="/">
+          <BrandLogo />
+        </Link>
+        <LanguageSwitcher />
+      </div>
 
       <Card className="w-full max-w-xl">
         <CardHeader>
