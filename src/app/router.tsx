@@ -45,6 +45,16 @@ import { InstitutionProfilePage } from '@/features/institution/InstitutionProfil
 import { InstitutionSettingsPage } from '@/features/institution/InstitutionSettingsPage';
 import { InstitutionUsersPage } from '@/features/institution/InstitutionUsersPage';
 import { InstitutionVotersPage } from '@/features/institution/InstitutionVotersPage';
+import {
+  InstitutionAuditPage,
+  InstitutionNotificationsPage,
+  InstitutionReportsPage,
+} from '@/features/institution/InstitutionOpsPages';
+import { ElectionsListPage } from '@/features/elections/ElectionsListPage';
+import { CreateElectionWizardPage } from '@/features/elections/CreateElectionWizardPage';
+import { ElectionWorkspacePage } from '@/features/elections/ElectionWorkspacePage';
+import { PositionsPage } from '@/features/elections/PositionsPage';
+import { CandidatesPage } from '@/features/elections/CandidatesPage';
 
 const superAdminNav: SidebarNavItem[] = [
   { to: '/super-admin/dashboard', label: 'Platform Overview', icon: LayoutDashboard },
@@ -136,88 +146,16 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="/institution/dashboard" replace /> },
       { path: 'dashboard', element: <InstitutionDashboardPage /> },
       { path: 'profile', element: <InstitutionProfilePage /> },
-      {
-        path: 'elections',
-        element: (
-          <PortalModuleShell
-            title="Elections"
-            description="Create, schedule, monitor, close, and publish institutional elections."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
-      {
-        path: 'elections/create',
-        element: (
-          <PortalModuleShell
-            title="Create Election"
-            description="7-step guided election creation wizard."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
-      {
-        path: 'elections/:id',
-        element: (
-          <PortalModuleShell
-            title="Election Workspace"
-            description="Positions, candidates, live turnout monitoring, and verified tallying."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
-      {
-        path: 'positions',
-        element: (
-          <PortalModuleShell
-            title="Election Positions"
-            description="Configure seats, selection limits, and abstention policies."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
-      {
-        path: 'candidates',
-        element: (
-          <PortalModuleShell
-            title="Candidates"
-            description="Register, approve, reject, or withdraw election candidates."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
+      { path: 'elections', element: <ElectionsListPage /> },
+      { path: 'elections/create', element: <CreateElectionWizardPage /> },
+      { path: 'elections/:id', element: <ElectionWorkspacePage /> },
+      { path: 'positions', element: <PositionsPage /> },
+      { path: 'candidates', element: <CandidatesPage /> },
       { path: 'voters', element: <InstitutionVotersPage /> },
       { path: 'users', element: <InstitutionUsersPage /> },
-      {
-        path: 'reports',
-        element: (
-          <PortalModuleShell
-            title="Reports"
-            description="Generate official PDF, Excel, and CSV election and participation reports."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
-      {
-        path: 'audit',
-        element: (
-          <PortalModuleShell
-            title="Institutional Audit Trail"
-            description="Tamper-evident log of all institutional administrative events."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
-      {
-        path: 'notifications',
-        element: (
-          <PortalModuleShell
-            title="Notifications"
-            description="Manage bilingual Email, SMS, and in-app election announcements."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
+      { path: 'reports', element: <InstitutionReportsPage /> },
+      { path: 'audit', element: <InstitutionAuditPage /> },
+      { path: 'notifications', element: <InstitutionNotificationsPage /> },
       { path: 'settings', element: <InstitutionSettingsPage /> },
     ],
   },

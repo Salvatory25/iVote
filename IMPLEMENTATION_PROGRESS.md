@@ -12,7 +12,7 @@ This document tracks phased delivery, verification gates, and remaining work acr
 | **Phase 1** | Foundation: Workspace, Design System, Routing, Auth, DB Migrations, Tenant Architecture, Initial RLS | **Completed** | `typecheck`, `build`, `test` passed |
 | **Phase 2** | Platform Administration: Super Admin Dashboard, Institution Approvals, Subscriptions, Platform Analytics | **Completed** | `typecheck`, `build`, `test` passed |
 | **Phase 3** | Institutional Management: Institution Dashboard, Users, Granular Roles, Settings, Voter Register & CSV/XLSX Import | **Completed** | `typecheck`, `test`, `build` passed |
-| **Phase 4** | Election Management: 7-Step Wizard, Positions, Candidates, Scheduling, Eligibility Rules | Pending | Election lock trigger & rule validation tests |
+| **Phase 4** | Election Management: 7-Step Wizard, Positions, Candidates, Scheduling, Eligibility Rules | **Completed** | `typecheck`, `test`, `build` passed |
 | **Phase 5** | Secure Voting Engine: OTP Verification, RFC 9474 Blind Credentials, `ballot_vault` Submission, Receipt | Pending | Double-vote, replay & unlinkability tests |
 | **Phase 6** | Monitoring & Results: Live Turnout Monitor, Hash-Chain Tallying, Tie Rules, Results Dashboard, PDF/Excel/CSV Reports | Pending | Tally integrity & interim-hiding tests |
 | **Phase 7** | Auditing & Notifications: Append-Only Audit Viewer, Bilingual (`en`/`sw`) Email/SMS/In-App Notifications | Pending | Tamper-evidence & template dispatch tests |
