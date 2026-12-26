@@ -160,7 +160,7 @@ export async function fetchAllInstitutions(): Promise<InstitutionRow[]> {
   const { data, error } = await supabase
     .from('institutions')
     .select(
-      '*, institution_memberships(user_profiles(full_name, email, phone), roles(code, name)), subscriptions(status, subscription_plans(name))'
+      '*, institution_memberships(user_profiles:user_profiles!institution_memberships_user_id_fkey(full_name, email, phone), roles(code, name)), subscriptions(status, subscription_plans(name))'
     )
     .order('created_at', { ascending: false });
   if (error) throw error;
