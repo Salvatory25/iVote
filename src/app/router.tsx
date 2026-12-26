@@ -142,7 +142,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Elections"
             description="Create, schedule, monitor, close, and publish institutional elections."
-            phaseLabel="Phase 4 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -152,7 +152,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Create Election"
             description="7-step guided election creation wizard."
-            phaseLabel="Phase 4 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -162,7 +162,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Election Workspace"
             description="Positions, candidates, live turnout monitoring, and verified tallying."
-            phaseLabel="Phase 4–6 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -172,7 +172,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Election Positions"
             description="Configure seats, selection limits, and abstention policies."
-            phaseLabel="Phase 4 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -182,7 +182,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Candidates"
             description="Register, approve, reject, or withdraw election candidates."
-            phaseLabel="Phase 4 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -194,7 +194,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Reports"
             description="Generate official PDF, Excel, and CSV election and participation reports."
-            phaseLabel="Phase 6 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -204,7 +204,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Institutional Audit Trail"
             description="Tamper-evident log of all institutional administrative events."
-            phaseLabel="Phase 7 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -214,7 +214,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Notifications"
             description="Manage bilingual Email, SMS, and in-app election announcements."
-            phaseLabel="Phase 7 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -238,7 +238,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Voter Dashboard"
             description="View active, upcoming, and completed elections assigned to you."
-            phaseLabel="Phase 5 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -248,7 +248,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="My Elections"
             description="Eligible elections and participation status."
-            phaseLabel="Phase 5 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -258,7 +258,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Election Details"
             description="Review rules, voting schedule, and candidate manifestos."
-            phaseLabel="Phase 5 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -268,7 +268,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Voter Identity Verification"
             description="Complete OTP verification to obtain your single-use blind voting credential."
-            phaseLabel="Phase 5 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -278,7 +278,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Secret Ballot"
             description="Cast your ballot securely. Selections are never stored in local storage."
-            phaseLabel="Phase 5 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -288,7 +288,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Vote Confirmation"
             description="Your vote receipt without revealing ballot choices."
-            phaseLabel="Phase 5 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -298,7 +298,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Voter Profile"
             description="View your institutional registration details."
-            phaseLabel="Phase 5 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -308,7 +308,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Voter Notifications"
             description="Election notices, reminders, and published result alerts."
-            phaseLabel="Phase 7 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -331,7 +331,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Auditor Overview"
             description="Read-only transparency access to authorized elections and verification trails."
-            phaseLabel="Phase 6–7 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -341,7 +341,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Audited Elections"
             description="Inspect election rules, schedules, and aggregate turnout."
-            phaseLabel="Phase 6 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -351,7 +351,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Audit Trail"
             description="Search and verify hash-chained administrative audit logs."
-            phaseLabel="Phase 7 Target"
+            phaseLabel="In Progress"
           />
         ),
       },
@@ -361,7 +361,7 @@ export const router = createBrowserRouter([
           <PortalModuleShell
             title="Official Reports"
             description="Access published election result summaries and integrity reports."
-            phaseLabel="Phase 6 Target"
+            phaseLabel="In Progress"
           />
         ),
       },

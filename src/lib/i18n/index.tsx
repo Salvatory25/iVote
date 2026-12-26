@@ -24,7 +24,7 @@ const translations = {
     'hero.primaryCta': 'Get Started',
     'hero.secondaryCta': 'Explore Features',
     'hero.check1': 'Verify the voter, protect the vote',
-    'hero.check2': 'Isolated PostgreSQL ballot vault',
+    'hero.check2': 'Encrypted, isolated ballot vault',
     'hero.check3': 'English & Kiswahili',
 
     // Hero Right Preview Card
@@ -68,9 +68,9 @@ const translations = {
     'bento.layersTitle': '4 Layers',
     'bento.layersDesc':
       'Separated security boundaries between identity, authorization, encrypted ballot storage, and verified tallying.',
-    'bento.rlsTitle': '100% RLS',
+    'bento.rlsTitle': '100% Isolated',
     'bento.rlsDesc':
-      "Strict PostgreSQL Row Level Security isolating every institution's voters, elections, candidates, and audit trails.",
+      "Strict institutional tenant isolation separating every organization's voters, elections, candidates, and audit trails.",
 
     // 3-Column Tools
     'tools.eyebrow': 'COMPLETE ELECTION LIFECYCLE',
@@ -94,10 +94,10 @@ const translations = {
     'faq.heading': 'Frequently Asked Questions',
     'faq.q1': 'Can an institution administrator see who a voter voted for?',
     'faq.a1':
-      'No. iVote separates voter identity verification from ballot storage. The identity database records only that an eligible voter claimed a credential, while the isolated ballot_vault schema stores encrypted ballots with zero voter foreign keys.',
+      'No. iVote separates voter identity verification from ballot storage. The identity register records only that an eligible voter claimed a voting credential, while the isolated ballot vault stores encrypted ballots with no voter identifiers.',
     'faq.q2': 'How does iVote prevent duplicate voting?',
     'faq.a2':
-      'Each eligible voter can claim at most one blind-signed voting credential per election via a database unique constraint. When submitted, the unblinded token hash is atomically redeemed once in ballot_vault.credential_redemptions.',
+      'Each eligible voter can claim at most one blind-signed voting credential per election. When a ballot is cast, that single-use credential is atomically redeemed once and cannot be reused.',
     'faq.q3': 'Can our institution use its own SMS provider and Sender ID?',
     'faq.a3':
       "Yes. iVote never hardcodes an SMS vendor. Institutions configure their own approved SMS gateway (such as Beem Africa, NextSMS, Africa's Talking, or Twilio) and registered Sender ID in Institution Settings.",
@@ -168,7 +168,7 @@ const translations = {
     'hero.primaryCta': 'Anza Sasa',
     'hero.secondaryCta': 'Chunguza Vipengele',
     'hero.check1': 'Thibitisha mpiga kura, linda kura',
-    'hero.check2': 'Hifadhi ya kura ya PostgreSQL iliyotengwa',
+    'hero.check2': 'Hifadhi ya kura iliyotengwa na kusimbwa',
     'hero.check3': 'Kiingereza na Kiswahili',
 
     // Hero Right Preview Card
@@ -212,9 +212,9 @@ const translations = {
     'bento.layersTitle': 'Mipaka 4',
     'bento.layersDesc':
       'Mipaka minne ya usalama inayotenganisha utambulisho, idhini ya kupiga kura, hifadhi ya kura zilizosimbwa, na kuhesabu matokeo.',
-    'bento.rlsTitle': '100% RLS',
+    'bento.rlsTitle': '100% Tenganisho',
     'bento.rlsDesc':
-      'Usalama mkali wa PostgreSQL Row Level Security unaotenganisha wapiga kura, chaguzi, wagombea, na kumbukumbu za ukaguzi za kila taasisi.',
+      'Utenganisho mkali wa data unaolinda wapiga kura, chaguzi, wagombea, na kumbukumbu za ukaguzi za kila taasisi kwa faragha kamili.',
 
     // 3-Column Tools
     'tools.eyebrow': 'MZUNGUKO KAMILI WA UCHAGUZI',
@@ -238,10 +238,10 @@ const translations = {
     'faq.heading': 'Maswali Yanayoulizwa Mara kwa Mara',
     'faq.q1': 'Je, msimamizi wa taasisi anaweza kuona mpiga kura alimchagua nani?',
     'faq.a1':
-      'Hapana. iVote hutenganisha uthibitisho wa utambulisho wa mpiga kura na hifadhi ya kura. Kanzidata ya utambulisho hurekodi tu kuwa mpiga kura alichukua kibali, huku ballot_vault ikihifadhi kura zilizosimbwa bila utambulisho wowote wa mpiga kura.',
+      'Hapana. iVote hutenganisha uthibitisho wa utambulisho wa mpiga kura na hifadhi ya kura. Daftari la utambulisho hurekodi tu kuwa mpiga kura alichukua kibali, huku hifadhi ya kura ikihifadhi kura zilizosimbwa bila utambulisho wowote wa mpiga kura.',
     'faq.q2': 'Je, iVote inazuiaje upigaji kura mara mbili?',
     'faq.a2':
-      'Kila mpiga kura anayestahili anaweza kupokea kibali kimoja tu kwa kila uchaguzi kupitia sheria ya kanzidata. Kura inapowasilishwa, hash ya tokeni hutumika mara moja pekee kwenye ballot_vault.credential_redemptions.',
+      'Kila mpiga kura anayestahili anaweza kupokea kibali kimoja tu kwa kila uchaguzi. Kura inapowasilishwa, kibali hicho hutumika mara moja pekee na hakiwezi kutumika tena.',
     'faq.q3': 'Je, taasisi yetu inaweza kutumia mtoa huduma wake wa SMS na Sender ID?',
     'faq.a3':
       'Ndiyo. iVote haijafunga mtoa huduma mmoja wa SMS. Taasisi inaweza kusanidi mtoa huduma wake aliyeidhinishwa (kama Beem Africa, NextSMS, Africa’s Talking, au Twilio) na Sender ID iliyosajiliwa kwenye Mipangilio ya Taasisi.',

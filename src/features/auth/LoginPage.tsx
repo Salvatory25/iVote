@@ -38,9 +38,7 @@ export function LoginPage() {
   const onSubmit = async (values: LoginFormValues) => {
     setServerError(null);
     if (!isSupabaseConfigured) {
-      setServerError(
-        'Supabase environment variables (VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY) are not configured yet.'
-      );
+      setServerError('Authentication service is temporarily unavailable. Please try again shortly.');
       return;
     }
 
@@ -108,9 +106,8 @@ export function LoginPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           {!isSupabaseConfigured ? (
-            <Alert variant="warning" title="Backend Not Configured">
-              Configure <code>.env.local</code> with your Supabase project URL and publishable key
-              to enable live authentication.
+            <Alert variant="warning" title="Service Temporarily Unavailable">
+              Authentication service is currently offline. Please contact your platform administrator.
             </Alert>
           ) : null}
 

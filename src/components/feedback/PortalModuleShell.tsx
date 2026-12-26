@@ -23,9 +23,9 @@ export function PortalModuleShell({
       />
       <Card>
         <CardHeader>
-          <CardTitle>Active Security &amp; Tenant Context</CardTitle>
+          <CardTitle>Active Workspace Session</CardTitle>
           <CardDescription>
-            Authenticated session verified against Supabase and Row Level Security.
+            Your institutional workspace session is active and protected by role-based access control.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 text-sm sm:grid-cols-3">

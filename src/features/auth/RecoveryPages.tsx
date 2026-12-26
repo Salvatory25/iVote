@@ -18,7 +18,7 @@ export function ForgotPasswordPage() {
     e.preventDefault();
     setError(null);
     if (!isSupabaseConfigured) {
-      setError('Supabase backend is not configured.');
+      setError('Password recovery service is temporarily unavailable. Please try again shortly.');
       return;
     }
     setSubmitting(true);

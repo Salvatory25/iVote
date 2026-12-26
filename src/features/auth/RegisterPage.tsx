@@ -67,9 +67,7 @@ export function RegisterPage() {
   const onSubmit = async (values: RegisterFormValues) => {
     setServerError(null);
     if (!isSupabaseConfigured) {
-      setServerError(
-        'Supabase environment variables (VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY) are not configured yet.'
-      );
+      setServerError('Registration service is temporarily unavailable. Please try again shortly.');
       return;
     }
 
@@ -133,9 +131,8 @@ export function RegisterPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           {!isSupabaseConfigured ? (
-            <Alert variant="warning" title="Backend Not Configured">
-              Configure <code>.env.local</code> with your Supabase project URL and publishable key
-              to create live institutional accounts.
+            <Alert variant="warning" title="Service Temporarily Unavailable">
+              Institutional registration is currently offline. Please contact support.
             </Alert>
           ) : null}
 

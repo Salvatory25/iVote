@@ -98,7 +98,7 @@ export interface PlatformSettingRow {
 
 function assertConfigured() {
   if (!isSupabaseConfigured) {
-    throw new Error('Supabase backend is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.local.');
+    throw new Error('Platform service is temporarily unavailable. Please try again shortly.');
   }
 }
 

@@ -218,8 +218,8 @@ export function SuperAdminDashboardPage() {
             <div className="flex items-start gap-2">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-status-warning" />
               <p>
-                Individual secret ballots in <code>ballot_vault</code> remain cryptographically
-                isolated and inaccessible even to Super Administrators.
+                Individual secret ballots remain cryptographically isolated in the protected ballot
+                vault and cannot be viewed even by Super Administrators.
               </p>
             </div>
           </CardContent>

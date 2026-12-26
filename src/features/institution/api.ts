@@ -4,7 +4,7 @@ import type { ParsedVoterRow } from './voterParser';
 
 function assertConfigured() {
   if (!isSupabaseConfigured) {
-    throw new Error('Supabase backend is not configured.');
+    throw new Error('Platform service is temporarily unavailable. Please try again shortly.');
   }
 }
 

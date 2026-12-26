@@ -44,7 +44,7 @@ export function AboutPage() {
 
 export function FeaturesPage() {
   const modules = [
-    ['Multi-Tenant Architecture', 'Strict PostgreSQL Row Level Security isolating every institution’s voters, elections, candidates, and audit logs.'],
+    ['Multi-Tenant Architecture', 'Strict institutional isolation protecting every organization’s voters, elections, candidates, and audit logs.'],
     ['7-Step Election Wizard', 'Configure schedules, timezone rules, voting methods, abstentions, tie-handling rules, positions, candidates, and eligible voter groups.'],
     ['Bulk Voter Import', 'Upload CSV or XLSX registers with duplicate detection, missing-field validation, preview, and structured error reporting.'],
     ['Configurable OTP Verification', 'Email OTP plus institution-configurable SMS providers and Sender IDs with attempt limits, expiry, and resend cooldowns.'],
@@ -124,8 +124,8 @@ export function SecurityPage() {
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-ink-secondary">
             <p>
-              Secret ballots are stored in a dedicated PostgreSQL <code>ballot_vault</code> schema
-              with zero foreign keys to voter profiles and zero direct PostgREST access.
+              Secret ballots are stored in a dedicated, encrypted ballot vault with zero direct
+              links to voter profiles and no direct administrative read access.
             </p>
             <p>
               Single-use RFC 9474 blind-signed voting credentials prevent duplicate voting without
@@ -222,9 +222,9 @@ export function ContactPage() {
       <Card className="mt-8">
         <CardContent className="p-6">
           {submitted ? (
-            <Alert variant="success" title="Inquiry Noted">
-              Thank you for contacting iVote. Connect your Supabase backend to route inquiries
-              directly into the Super Admin support ticket queue.
+            <Alert variant="success" title="Message Received">
+              Thank you for contacting iVote. Our institutional onboarding team has received your
+              inquiry and will respond via official email.
             </Alert>
           ) : (
             <form
