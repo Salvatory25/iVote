@@ -54,15 +54,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   });
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
 
   const loadUserDetails = useCallback(async (currentSession: Session | null) => {
     if (!currentSession?.user || !isSupabaseConfigured) {
       setProfile(null);
       setMemberships([]);
+      setLoadedUserId(null);
       setLoading(false);
       return;
     }
 
+    setLoading(true);
     const userId = currentSession.user.id;
     try {
       const [{ data: profileData }, { data: membershipRows }] = await Promise.all([
@@ -146,6 +149,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       setMemberships(enriched);
     } finally {
+      setLoadedUserId(userId);
       setLoading(false);
     }
   }, []);
@@ -159,11 +163,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let mounted = true;
     supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return;
+      if (data.session?.user) {
+        setLoading(true);
+      }
       setSession(data.session);
       void loadUserDetails(data.session);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (nextSession?.user) {
+        setLoading(true);
+      }
       setSession(nextSession);
       void loadUserDetails(nextSession);
     });
@@ -215,11 +225,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSession(null);
     setProfile(null);
     setMemberships([]);
+    setLoadedUserId(null);
   }, []);
 
   const refreshAuthContext = useCallback(async () => {
     await loadUserDetails(session);
   }, [loadUserDetails, session]);
+
+  const effectiveLoading = loading || Boolean(session?.user && loadedUserId !== session.user.id);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -229,7 +242,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       memberships,
       activeMembership,
       setActiveInstitutionId,
-      loading,
+      loading: effectiveLoading,
       isConfigured: isSupabaseConfigured,
       hasPermission,
       hasRole,
@@ -242,7 +255,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       memberships,
       activeMembership,
       setActiveInstitutionId,
-      loading,
+      effectiveLoading,
       hasPermission,
       hasRole,
       signOut,
