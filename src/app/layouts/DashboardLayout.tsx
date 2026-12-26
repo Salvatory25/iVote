@@ -156,6 +156,12 @@ export function DashboardLayout({
                   Institution
                 </Link>
                 <Link
+                  to="/voter/dashboard"
+                  className="rounded px-2 py-1 font-medium text-ink-secondary hover:bg-surface-card hover:text-ink-primary"
+                >
+                  Voter
+                </Link>
+                <Link
                   to="/auditor/dashboard"
                   className="rounded px-2 py-1 font-medium text-ink-secondary hover:bg-surface-card hover:text-ink-primary"
                 >

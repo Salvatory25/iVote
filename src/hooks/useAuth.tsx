@@ -76,7 +76,50 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           .eq('status', 'active'),
       ]);
 
-      setProfile((profileData as UserProfile | null) ?? null);
+      const userProfile = (profileData as UserProfile | null) ?? null;
+      setProfile(userProfile);
+
+      if (userProfile?.is_super_admin) {
+        const { data: allInstitutions } = await supabase
+          .from('institutions')
+          .select('id, name, slug, category, status, official_email, country_code, is_demo')
+          .order('created_at', { ascending: false });
+
+        const superAdminMemberships: InstitutionMembership[] = (
+          (allInstitutions as InstitutionMembership['institution'][] | null) ?? []
+        ).map((inst) => ({
+          id: `super-admin-${inst.id}`,
+          institution_id: inst.id,
+          role_code: 'super_admin',
+          role_name: 'Super Administrator',
+          status: 'active',
+          institution: inst,
+          permissions: [
+            'institution.manage',
+            'settings.manage',
+            'users.read',
+            'users.manage',
+            'roles.manage',
+            'elections.read',
+            'elections.manage',
+            'elections.publish',
+            'elections.monitor',
+            'candidates.manage',
+            'voters.read',
+            'voters.import',
+            'voters.manage',
+            'results.tally',
+            'results.publish',
+            'reports.read',
+            'audit.read',
+            'notifications.manage',
+            'ballot.cast',
+          ],
+        }));
+
+        setMemberships(superAdminMemberships);
+        return;
+      }
 
       const rows = (membershipRows as unknown as RawMembershipRow[] | null) ?? [];
       const enriched: InstitutionMembership[] = await Promise.all(
@@ -159,7 +202,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const hasRole = useCallback(
     (roles: SystemRoleCode[]) => {
-      if (profile?.is_super_admin && roles.includes('super_admin')) return true;
+      if (profile?.is_super_admin) return true;
       return activeMembership ? roles.includes(activeMembership.role_code) : false;
     },
     [profile, activeMembership]
