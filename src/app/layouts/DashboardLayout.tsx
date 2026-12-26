@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { LogOut, Menu, X } from 'lucide-react';
+import { Clock, LogOut, Menu, RefreshCw, ShieldBan, X } from 'lucide-react';
 import { BrandLogo } from '@/components/navigation/BrandLogo';
 import { LanguageSwitcher } from '@/components/navigation/LanguageSwitcher';
 import { Button } from '@/components/ui/button';
@@ -23,7 +23,20 @@ export function DashboardLayout({
   navItems: SidebarNavItem[];
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { profile, activeMembership, memberships, setActiveInstitutionId, signOut } = useAuth();
+  const {
+    profile,
+    activeMembership,
+    memberships,
+    setActiveInstitutionId,
+    signOut,
+    refreshAuthContext,
+  } = useAuth();
+
+  const isNonSuperAdminInstitutionPortal =
+    !profile?.is_super_admin &&
+    portalLabel !== 'Super Admin' &&
+    activeMembership &&
+    activeMembership.institution.status !== 'active';
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-brand-navy text-slate-200">
@@ -174,7 +187,59 @@ export function DashboardLayout({
         </header>
 
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
-          <Outlet />
+          {isNonSuperAdminInstitutionPortal ? (
+            <div className="mx-auto mt-10 max-w-xl rounded-lg border border-border-subtle bg-surface-card p-8 text-center">
+              {activeMembership.institution.status === 'pending' ? (
+                <>
+                  <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-md bg-amber-50 text-status-warning">
+                    <Clock className="h-6 w-6" aria-hidden="true" />
+                  </div>
+                  <Badge variant="warning">Pending Super Admin Verification</Badge>
+                  <h1 className="mt-3 text-xl font-semibold text-brand-navy">
+                    {activeMembership.institution.name} is Awaiting Approval
+                  </h1>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+                    Your institutional registration has been received. For election security and
+                    platform integrity, the iVote Super Administrator must verify and activate your
+                    institution before you can create elections, import voters, or publish ballots.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-md bg-red-50 text-status-error">
+                    <ShieldBan className="h-6 w-6" aria-hidden="true" />
+                  </div>
+                  <Badge variant="error">
+                    Institution {activeMembership.institution.status}
+                  </Badge>
+                  <h1 className="mt-3 text-xl font-semibold text-brand-navy">
+                    Institutional Access Suspended
+                  </h1>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+                    {activeMembership.institution.name} is currently{' '}
+                    <strong>{activeMembership.institution.status}</strong> by the platform Super
+                    Administrator. Completed election records remain preserved.
+                  </p>
+                  {activeMembership.institution.suspended_reason ? (
+                    <div className="mt-4 rounded-md border border-red-200 bg-red-50/70 p-3 text-left text-xs text-ink-primary">
+                      <strong>Reason:</strong> {activeMembership.institution.suspended_reason}
+                    </div>
+                  ) : null}
+                </>
+              )}
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <Button variant="outline" onClick={() => void refreshAuthContext()}>
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  Check Status
+                </Button>
+                <Button variant="secondary" onClick={() => void signOut()}>
+                  Sign Out
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Outlet />
+          )}
         </main>
       </div>
     </div>

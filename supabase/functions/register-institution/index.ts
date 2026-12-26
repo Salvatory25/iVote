@@ -1,6 +1,6 @@
 // Supabase Edge Function: register-institution
-// Creates a pending institution, initializes profile/settings/trial subscription,
-// assigns the verified caller as institution_admin, and records an immutable audit event.
+// Idempotently creates a `pending` institution for the verified caller, initializes
+// profile/settings/trial subscription, assigns `institution_admin`, and records an audit log.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.4';
 
@@ -46,7 +46,6 @@ Deno.serve(async (req: Request) => {
     const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-    // Verify caller JWT
     const userClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authHeader } },
     });
@@ -62,23 +61,64 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const body = await req.json();
-    const institutionName = String(body.institution_name ?? '').trim();
-    const category = String(body.category ?? 'other');
-    const officialEmail = String(body.official_email ?? '').trim().toLowerCase();
-    const officialPhone = String(body.official_phone ?? '').trim();
-    const adminFullName = String(body.admin_full_name ?? '').trim();
+    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+
+    // Idempotency check: if caller already has an institutional membership, return that institution
+    const { data: existingMembership } = await adminClient
+      .from('institution_memberships')
+      .select('institution_id, institutions(id, slug, status)')
+      .eq('user_id', user.id)
+      .limit(1)
+      .maybeSingle();
+
+    if (existingMembership?.institutions) {
+      const existing = existingMembership.institutions as unknown as {
+        id: string;
+        slug: string;
+        status: string;
+      };
+      return new Response(
+        JSON.stringify({
+          institution_id: existing.id,
+          slug: existing.slug,
+          status: existing.status,
+          already_registered: true,
+        }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    let body: Record<string, unknown> = {};
+    try {
+      body = (await req.json()) as Record<string, unknown>;
+    } catch {
+      body = {};
+    }
+
+    const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+    const institutionName = String(
+      body.institution_name ?? meta.pending_institution_name ?? ''
+    ).trim();
+    const category = String(body.category ?? meta.pending_institution_category ?? 'other');
+    const officialEmail = String(
+      body.official_email ?? meta.pending_official_email ?? user.email ?? ''
+    )
+      .trim()
+      .toLowerCase();
+    const officialPhone = String(body.official_phone ?? meta.phone ?? '').trim();
+    const adminFullName = String(body.admin_full_name ?? meta.full_name ?? '').trim();
 
     if (institutionName.length < 2 || !officialEmail.includes('@')) {
       return new Response(
         JSON.stringify({
-          error: { code: 'VALIDATION_ERROR', message: 'Valid institution name and official email are required.' },
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Valid institution name and official email are required.',
+          },
         }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
-
-    const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
     if (adminFullName) {
       await adminClient
@@ -147,9 +187,29 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    // Clear pending metadata now that institution has been created
+    await adminClient.auth.admin.updateUserById(user.id, {
+      user_metadata: {
+        ...meta,
+        pending_institution_name: null,
+        pending_institution_category: null,
+        pending_official_email: null,
+      },
+    });
+
+    // Chain audit log from previous latest entry
+    const { data: lastAudit } = await adminClient
+      .from('audit_logs')
+      .select('entry_hash')
+      .order('id', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const prevHash = lastAudit?.entry_hash ?? 'GENESIS';
     const entryHash = await sha256Hex(
-      `GENESIS|institution.registered|${institution.id}|${user.id}|${new Date().toISOString()}`
+      `${prevHash}|institution.registered|${institution.id}|${user.id}|${new Date().toISOString()}`
     );
+
     await adminClient.from('audit_logs').insert({
       institution_id: institution.id,
       actor_user_id: user.id,
@@ -157,8 +217,8 @@ Deno.serve(async (req: Request) => {
       resource_type: 'institution',
       resource_id: institution.id,
       outcome: 'success',
-      metadata: { category, status: 'pending' },
-      previous_hash: 'GENESIS',
+      metadata: { category, status: 'pending', institution_name: institutionName },
+      previous_hash: prevHash,
       entry_hash: entryHash,
     });
 

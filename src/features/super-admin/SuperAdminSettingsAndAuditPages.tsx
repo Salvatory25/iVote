@@ -142,6 +142,7 @@ export function SuperAdminSettingsPage() {
         <div className="space-y-4">
           {(settingsQuery.data ?? []).map((setting) => {
             const isBool = typeof setting.value === 'boolean';
+            const isNum = typeof setting.value === 'number';
             return (
               <Card key={setting.key}>
                 <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
@@ -163,6 +164,29 @@ export function SuperAdminSettingsPage() {
                       >
                         {setting.value ? 'Enabled' : 'Disabled'}
                       </Button>
+                    ) : isNum ? (
+                      <form
+                        className="flex items-center gap-2"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const formData = new FormData(e.currentTarget);
+                          const nextVal = Number(formData.get('numVal'));
+                          if (!Number.isNaN(nextVal) && nextVal >= 1) {
+                            updateMutation.mutate({ key: setting.key, value: nextVal });
+                          }
+                        }}
+                      >
+                        <Input
+                          name="numVal"
+                          type="number"
+                          min={1}
+                          defaultValue={setting.value as number}
+                          className="h-8 w-24 text-xs"
+                        />
+                        <Button type="submit" size="sm" variant="outline" disabled={updateMutation.isPending}>
+                          Save
+                        </Button>
+                      </form>
                     ) : (
                       <code className="rounded border border-border-subtle bg-surface-page px-3 py-1.5 text-xs">
                         {JSON.stringify(setting.value)}

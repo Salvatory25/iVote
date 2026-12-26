@@ -62,6 +62,7 @@ export interface InstitutionSummary {
   status: InstitutionStatus;
   official_email: string;
   country_code: string;
+  suspended_reason?: string | null;
   is_demo: boolean;
 }
 

@@ -1,9 +1,18 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, CheckCircle2, Plus, Search, ShieldBan, RotateCcw } from 'lucide-react';
+import {
+  Archive,
+  Building2,
+  CheckCircle2,
+  Plus,
+  RotateCcw,
+  Search,
+  ShieldBan,
+  X,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/navigation/PageHeader';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,6 +24,7 @@ import {
   createInstitutionDirect,
   fetchAllInstitutions,
   updateInstitutionStatus,
+  type InstitutionRow,
 } from './api';
 import {
   INSTITUTION_CATEGORIES,
@@ -36,11 +46,16 @@ export function SuperAdminInstitutionsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [showCreate, setShowCreate] = useState(false);
 
+  // Suspend modal state
+  const [suspendTarget, setSuspendTarget] = useState<InstitutionRow | null>(null);
+  const [suspendReason, setSuspendReason] = useState('');
+
   // Create form state
   const [name, setName] = useState('');
   const [category, setCategory] = useState<InstitutionCategory>('university');
   const [officialEmail, setOfficialEmail] = useState('');
   const [officialPhone, setOfficialPhone] = useState('');
+  const [initialStatus, setInitialStatus] = useState<'active' | 'pending'>('active');
 
   const institutionsQuery = useQuery({
     queryKey: ['super-admin', 'institutions'],
@@ -50,7 +65,15 @@ export function SuperAdminInstitutionsPage() {
   const statusMutation = useMutation({
     mutationFn: updateInstitutionStatus,
     onSuccess: (_data, vars) => {
-      toast.success(`Institution status updated to ${vars.status}`);
+      const label =
+        vars.status === 'active'
+          ? 'Institution verified and activated'
+          : vars.status === 'suspended'
+            ? 'Institution suspended'
+            : `Institution status updated to ${vars.status}`;
+      toast.success(label);
+      setSuspendTarget(null);
+      setSuspendReason('');
       void queryClient.invalidateQueries({ queryKey: ['super-admin'] });
     },
     onError: (err: Error) => toast.error(err.message),
@@ -59,7 +82,7 @@ export function SuperAdminInstitutionsPage() {
   const createMutation = useMutation({
     mutationFn: createInstitutionDirect,
     onSuccess: () => {
-      toast.success('Institution created and activated');
+      toast.success('Institution provisioned successfully');
       setShowCreate(false);
       setName('');
       setOfficialEmail('');
@@ -68,6 +91,17 @@ export function SuperAdminInstitutionsPage() {
     },
     onError: (err: Error) => toast.error(err.message),
   });
+
+  const counts = useMemo(() => {
+    const all = institutionsQuery.data ?? [];
+    return {
+      all: all.length,
+      pending: all.filter((i) => i.status === 'pending').length,
+      active: all.filter((i) => i.status === 'active').length,
+      suspended: all.filter((i) => i.status === 'suspended').length,
+      archived: all.filter((i) => i.status === 'archived').length,
+    };
+  }, [institutionsQuery.data]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -91,14 +125,25 @@ export function SuperAdminInstitutionsPage() {
       category,
       official_email: officialEmail.trim().toLowerCase(),
       official_phone: officialPhone.trim() || undefined,
+      initial_status: initialStatus,
+    });
+  };
+
+  const handleConfirmSuspend = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!suspendTarget) return;
+    statusMutation.mutate({
+      institutionId: suspendTarget.id,
+      status: 'suspended',
+      reason: suspendReason.trim() || 'Suspended by Super Administrator',
     });
   };
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Institutions Management"
-        description="Approve pending registrations, suspend non-compliant accounts, or provision new institutions."
+        title="Institutions Verification & Management"
+        description="Verify newly registered institutions before they can operate, suspend non-compliant tenants, or provision new institutions."
         actions={
           <Button onClick={() => setShowCreate((prev) => !prev)}>
             <Plus className="h-4 w-4" aria-hidden="true" />
@@ -107,10 +152,85 @@ export function SuperAdminInstitutionsPage() {
         }
       />
 
+      {counts.pending > 0 ? (
+        <Alert variant="warning" title={`${counts.pending} Institution(s) Awaiting Verification`}>
+          Newly registered institutions cannot create elections, import voters, or publish ballots
+          until you verify and approve them below.
+        </Alert>
+      ) : null}
+
+      {/* Suspend Confirmation Modal */}
+      {suspendTarget ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="suspend-dialog-title"
+        >
+          <Card className="w-full max-w-md">
+            <CardHeader className="flex flex-row items-start justify-between">
+              <div>
+                <CardTitle id="suspend-dialog-title">Suspend Institution</CardTitle>
+                <CardDescription>
+                  Immediately blocks operational access for <strong>{suspendTarget.name}</strong>.
+                  Completed election records remain preserved.
+                </CardDescription>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSuspendTarget(null);
+                  setSuspendReason('');
+                }}
+                className="rounded p-1 text-ink-secondary hover:bg-surface-muted"
+                aria-label="Close dialog"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleConfirmSuspend} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="suspend-reason">Suspension Reason (recorded in audit log)</Label>
+                  <textarea
+                    id="suspend-reason"
+                    rows={3}
+                    required
+                    value={suspendReason}
+                    onChange={(e) => setSuspendReason(e.target.value)}
+                    placeholder="e.g. Pending verification of institutional charter / policy violation"
+                    className="w-full rounded-md border border-border-subtle bg-surface-card px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setSuspendTarget(null);
+                      setSuspendReason('');
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" variant="danger" disabled={statusMutation.isPending}>
+                    {statusMutation.isPending ? 'Suspending...' : 'Confirm Suspension'}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      ) : null}
+
       {showCreate ? (
         <Card>
           <CardHeader>
-            <CardTitle>Provision New Institution (Immediate Activation)</CardTitle>
+            <CardTitle>Provision New Institution</CardTitle>
+            <CardDescription>
+              Creates the institution, profile, default settings, 14-day trial subscription, and
+              audit trail entry.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleCreate} className="grid gap-4 sm:grid-cols-2">
@@ -159,12 +279,24 @@ export function SuperAdminInstitutionsPage() {
                   placeholder="+255 7XX XXX XXX"
                 />
               </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="inst-initial-status">Initial Verification Status</Label>
+                <select
+                  id="inst-initial-status"
+                  value={initialStatus}
+                  onChange={(e) => setInitialStatus(e.target.value as 'active' | 'pending')}
+                  className="flex h-10 w-full max-w-xs rounded-md border border-border-subtle bg-surface-card px-3 py-2 text-sm"
+                >
+                  <option value="active">Verified &amp; Active Immediately</option>
+                  <option value="pending">Pending Verification</option>
+                </select>
+              </div>
               <div className="sm:col-span-2 flex justify-end gap-2">
                 <Button type="button" variant="outline" onClick={() => setShowCreate(false)}>
                   Cancel
                 </Button>
                 <Button type="submit" disabled={createMutation.isPending}>
-                  {createMutation.isPending ? 'Creating...' : 'Create & Activate'}
+                  {createMutation.isPending ? 'Creating...' : 'Create Institution'}
                 </Button>
               </div>
             </form>
@@ -195,7 +327,7 @@ export function SuperAdminInstitutionsPage() {
               variant={statusFilter === status ? 'secondary' : 'outline'}
               onClick={() => setStatusFilter(status)}
             >
-              {status.charAt(0).toUpperCase() + status.slice(1)}
+              {status.charAt(0).toUpperCase() + status.slice(1)} ({counts[status]})
             </Button>
           ))}
         </div>
@@ -217,9 +349,9 @@ export function SuperAdminInstitutionsPage() {
                 <tr>
                   <th className="px-4 py-3">Institution</th>
                   <th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Created</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3">Verification Status</th>
+                  <th className="px-4 py-3">Registered</th>
+                  <th className="px-4 py-3 text-right">Super Admin Controls</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle">
@@ -231,18 +363,30 @@ export function SuperAdminInstitutionsPage() {
                         {inst.is_demo ? <Badge variant="warning">DEMO</Badge> : null}
                       </div>
                       <div className="text-xs text-ink-secondary">
-                        {inst.official_email} • <code>{inst.slug}</code>
+                        {inst.official_email}
+                        {inst.official_phone ? ` • ${inst.official_phone}` : ''} •{' '}
+                        <code>{inst.slug}</code>
                       </div>
+                      {inst.status === 'suspended' && inst.suspended_reason ? (
+                        <p className="mt-1 text-xs text-status-error">
+                          Suspended: {inst.suspended_reason}
+                        </p>
+                      ) : null}
                     </td>
                     <td className="px-4 py-3.5 capitalize text-ink-secondary">{inst.category}</td>
                     <td className="px-4 py-3.5">
                       <Badge variant={statusBadgeVariant[inst.status]}>{inst.status}</Badge>
+                      {inst.approved_at ? (
+                        <p className="mt-1 text-[11px] text-ink-secondary">
+                          Verified {formatDateTime(inst.approved_at)}
+                        </p>
+                      ) : null}
                     </td>
                     <td className="px-4 py-3.5 text-xs text-ink-secondary">
                       {formatDateTime(inst.created_at)}
                     </td>
                     <td className="px-4 py-3.5">
-                      <div className="flex justify-end gap-2">
+                      <div className="flex flex-wrap justify-end gap-2">
                         {inst.status === 'pending' ? (
                           <Button
                             size="sm"
@@ -253,33 +397,24 @@ export function SuperAdminInstitutionsPage() {
                             }
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
-                            Approve
+                            Verify &amp; Approve
                           </Button>
                         ) : null}
-                        {inst.status === 'active' ? (
+                        {inst.status === 'active' || inst.status === 'pending' ? (
                           <Button
                             size="sm"
                             variant="danger"
                             disabled={statusMutation.isPending}
                             onClick={() => {
-                              const reason = window.prompt(
-                                `Enter suspension reason for ${inst.name}:`,
-                                'Compliance review required'
-                              );
-                              if (reason !== null) {
-                                statusMutation.mutate({
-                                  institutionId: inst.id,
-                                  status: 'suspended',
-                                  reason,
-                                });
-                              }
+                              setSuspendTarget(inst);
+                              setSuspendReason('');
                             }}
                           >
                             <ShieldBan className="h-3.5 w-3.5" />
                             Suspend
                           </Button>
                         ) : null}
-                        {inst.status === 'suspended' ? (
+                        {inst.status === 'suspended' || inst.status === 'archived' ? (
                           <Button
                             size="sm"
                             variant="outline"
@@ -290,6 +425,19 @@ export function SuperAdminInstitutionsPage() {
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                             Reactivate
+                          </Button>
+                        ) : null}
+                        {inst.status !== 'archived' ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={statusMutation.isPending}
+                            onClick={() =>
+                              statusMutation.mutate({ institutionId: inst.id, status: 'archived' })
+                            }
+                            title="Archive institution (preserves completed election records)"
+                          >
+                            <Archive className="h-3.5 w-3.5" />
                           </Button>
                         ) : null}
                       </div>

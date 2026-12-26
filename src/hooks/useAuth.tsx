@@ -38,6 +38,7 @@ interface RawMembershipRow {
     status: InstitutionMembership['institution']['status'];
     official_email: string;
     country_code: string;
+    suspended_reason: string | null;
     is_demo: boolean;
   } | null;
 }
@@ -73,7 +74,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         supabase
           .from('institution_memberships')
           .select(
-            'id, institution_id, status, roles(code, name), institutions(id, name, slug, category, status, official_email, country_code, is_demo)'
+            'id, institution_id, status, roles(code, name), institutions(id, name, slug, category, status, official_email, country_code, suspended_reason, is_demo)'
           )
           .eq('user_id', userId)
           .eq('status', 'active'),
@@ -85,7 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (userProfile?.is_super_admin) {
         const { data: allInstitutions } = await supabase
           .from('institutions')
-          .select('id, name, slug, category, status, official_email, country_code, is_demo')
+          .select('id, name, slug, category, status, official_email, country_code, suspended_reason, is_demo')
           .order('created_at', { ascending: false });
 
         const superAdminMemberships: InstitutionMembership[] = (
@@ -124,7 +125,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const rows = (membershipRows as unknown as RawMembershipRow[] | null) ?? [];
+      let rows = (membershipRows as unknown as RawMembershipRow[] | null) ?? [];
+
+      // If a newly verified institutional registrant signed in before register-institution ran, finalize it now
+      const pendingName = currentSession.user.user_metadata?.pending_institution_name;
+      if (rows.length === 0 && typeof pendingName === 'string' && pendingName.trim().length >= 2) {
+        const { error: fnErr } = await supabase.functions.invoke('register-institution', {
+          body: {
+            institution_name: pendingName,
+            category: currentSession.user.user_metadata?.pending_institution_category ?? 'other',
+            official_email:
+              currentSession.user.user_metadata?.pending_official_email ??
+              currentSession.user.email,
+            official_phone: currentSession.user.user_metadata?.phone ?? '',
+            admin_full_name: currentSession.user.user_metadata?.full_name ?? '',
+          },
+        });
+        if (!fnErr) {
+          const { data: refreshedRows } = await supabase
+            .from('institution_memberships')
+            .select(
+              'id, institution_id, status, roles(code, name), institutions(id, name, slug, category, status, official_email, country_code, suspended_reason, is_demo)'
+            )
+            .eq('user_id', userId)
+            .eq('status', 'active');
+          rows = (refreshedRows as unknown as RawMembershipRow[] | null) ?? [];
+        }
+      }
       const enriched: InstitutionMembership[] = await Promise.all(
         rows
           .filter((r) => r.roles && r.institutions)

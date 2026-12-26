@@ -168,8 +168,30 @@ export async function updateInstitutionStatus(params: {
     p_new_status: params.status,
     p_reason: params.reason ?? null,
   });
-  if (error) throw error;
-  return data as InstitutionRow;
+  if (!error && data) {
+    return data as InstitutionRow;
+  }
+
+  // Fallback to direct RLS-authorized update if RPC migration 0008 is not yet applied on remote DB
+  const updatePayload: Record<string, unknown> = {
+    status: params.status,
+    suspended_reason:
+      params.status === 'suspended'
+        ? params.reason?.trim() || 'Suspended by Super Administrator'
+        : null,
+  };
+  if (params.status === 'active') {
+    updatePayload.approved_at = new Date().toISOString();
+  }
+
+  const { data: fallbackData, error: fallbackError } = await supabase
+    .from('institutions')
+    .update(updatePayload)
+    .eq('id', params.institutionId)
+    .select('*')
+    .single();
+  if (fallbackError) throw fallbackError;
+  return fallbackData as InstitutionRow;
 }
 
 export async function createInstitutionDirect(input: {
@@ -179,32 +201,63 @@ export async function createInstitutionDirect(input: {
   official_email: string;
   official_phone?: string;
   country_code?: string;
+  initial_status?: InstitutionStatus;
 }): Promise<InstitutionRow> {
   assertConfigured();
-  const { data, error } = await supabase
+  const { data, error } = await supabase.rpc('super_admin_create_institution', {
+    p_name: input.name,
+    p_slug: input.slug,
+    p_category: input.category,
+    p_official_email: input.official_email,
+    p_official_phone: input.official_phone ?? null,
+    p_country_code: input.country_code ?? 'TZ',
+    p_initial_status: input.initial_status ?? 'active',
+  });
+  if (!error && data) {
+    return data as InstitutionRow;
+  }
+
+  // Fallback to direct RLS-authorized inserts if RPC migration 0008 is not yet applied on remote DB
+  const initialStatus = input.initial_status ?? 'active';
+  const { data: inst, error: instErr } = await supabase
     .from('institutions')
     .insert({
       name: input.name,
       slug: input.slug,
       category: input.category,
-      status: 'active',
+      status: initialStatus,
       official_email: input.official_email,
       official_phone: input.official_phone || null,
       country_code: input.country_code || 'TZ',
-      approved_at: new Date().toISOString(),
+      approved_at: initialStatus === 'active' ? new Date().toISOString() : null,
     })
     .select('*')
     .single();
-  if (error) throw error;
+  if (instErr) throw instErr;
 
-  // Initialize profile & settings
-  await supabase.from('institution_profiles').insert({ institution_id: data.id });
+  await supabase.from('institution_profiles').insert({ institution_id: inst.id });
   await supabase.from('institution_settings').insert({
-    institution_id: data.id,
+    institution_id: inst.id,
     sms_provider: 'none',
     email_from_name: input.name,
   });
-  return data as InstitutionRow;
+
+  const { data: trialPlan } = await supabase
+    .from('subscription_plans')
+    .select('id')
+    .eq('code', 'free_trial')
+    .maybeSingle();
+
+  if (trialPlan?.id) {
+    await supabase.from('subscriptions').insert({
+      institution_id: inst.id,
+      plan_id: trialPlan.id,
+      status: 'trialing',
+      current_period_end: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
+    });
+  }
+
+  return inst as InstitutionRow;
 }
 
 export async function fetchSubscriptionPlans(): Promise<SubscriptionPlanRow[]> {
