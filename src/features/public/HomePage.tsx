@@ -1,349 +1,461 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight,
-  BarChart3,
+  ArrowUpRight,
   Building2,
   CheckCircle2,
-  ClipboardCheck,
+  ChevronDown,
   FileSpreadsheet,
   KeyRound,
   Lock,
   ShieldCheck,
-  Users,
+  Vote,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { useI18n } from '@/lib/i18n';
 
-const platformFeatures = [
-  {
-    icon: Building2,
-    title: 'Multi-Institution Isolation',
-    description:
-      'Every institution operates in a strictly isolated tenant boundary enforced by PostgreSQL Row Level Security and server-side authorization.',
-  },
-  {
-    icon: Lock,
-    title: 'Separated Ballot Secrecy',
-    description:
-      'Voter identity verification is structurally separated from ballot storage using single-use, blind-signed voting credentials.',
-  },
-  {
-    icon: KeyRound,
-    title: 'Multi-Channel Voter Verification',
-    description:
-      'Verify eligible voters via Email OTP, configurable institutional SMS providers and Sender IDs, or institutional accounts.',
-  },
-  {
-    icon: FileSpreadsheet,
-    title: 'Validated Bulk Voter Imports',
-    description:
-      'Import CSV or Excel voter registers with automated duplicate detection, missing-field checks, and preview before confirmation.',
-  },
-  {
-    icon: ClipboardCheck,
-    title: 'Tamper-Evident Audit Trail',
-    description:
-      'Every administrative action is recorded in an append-only, hash-chained audit ledger accessible to authorized auditors.',
-  },
-  {
-    icon: BarChart3,
-    title: 'Verified Tallying & Reports',
-    description:
-      'Hide interim totals during active voting by default, verify ballot integrity at close, and export official PDF, Excel, and CSV reports.',
-  },
-];
-
-const workflowSteps = [
-  {
-    step: '01',
-    title: 'Register & Verify Institution',
-    description:
-      'Create your institutional account, configure branding and settings, and complete verification.',
-  },
-  {
-    step: '02',
-    title: 'Configure Election & Candidates',
-    description:
-      'Set schedules, voting rules, tie-handling policies, unlimited positions, and approved candidate profiles.',
-  },
-  {
-    step: '03',
-    title: 'Import & Verify Eligible Voters',
-    description:
-      'Upload official voter registers, validate eligibility rules, and notify voters in English or Swahili.',
-  },
-  {
-    step: '04',
-    title: 'Conduct Secret Online Voting',
-    description:
-      'Voters authenticate with OTP, obtain an unlinkable single-use credential, cast their ballot, and receive a receipt.',
-  },
-  {
-    step: '05',
-    title: 'Tally, Audit & Publish Results',
-    description:
-      'Freeze ballot acceptance at close, verify ballot vault integrity, approve results, and generate downloadable reports.',
-  },
-];
-
-const institutionTypes = [
-  'Universities & Colleges',
-  'Student Governments',
-  'Corporations & Boards',
-  'NGOs & Foundations',
-  'SACCOs & Cooperatives',
-  'Professional Associations',
-  'Religious Organizations',
-  'Clubs & Member Societies',
+const sectorTags = [
+  'UNIVERSITIES',
+  'CORPORATIONS',
+  'COOPERATIVES',
+  'SACCOS',
+  'ASSOCIATIONS',
+  'NGOs & CLUBS',
 ];
 
 const faqs = [
   {
     q: 'Can an institution administrator see who a voter voted for?',
-    a: 'No. iVote separates identity and eligibility from ballot storage. The identity ledger records only that an eligible voter claimed a credential, while the isolated ballot vault stores encrypted ballots with no voter foreign keys.',
+    a: 'No. iVote separates voter identity verification from ballot storage. The identity database records only that an eligible voter claimed a credential, while the isolated ballot_vault schema stores encrypted ballots with zero voter foreign keys.',
   },
   {
     q: 'How does iVote prevent duplicate voting?',
-    a: 'Each eligible voter can claim at most one blind-signed credential per election, enforced by a database unique constraint. When the ballot is submitted, the credential hash is atomically recorded in a single-use redemption ledger.',
+    a: 'Each eligible voter can claim at most one blind-signed voting credential per election via a database unique constraint. When submitted, the unblinded token hash is atomically redeemed once in ballot_vault.credential_redemptions.',
   },
   {
-    q: 'Can institutions use their own SMS provider and Sender ID?',
-    a: 'Yes. iVote does not hardcode an SMS vendor. Institutions can configure their approved SMS provider and registered Sender ID in Institution Settings.',
+    q: 'Can our institution use its own SMS provider and Sender ID?',
+    a: 'Yes. iVote never hardcodes an SMS vendor. Institutions configure their own approved SMS gateway (such as Beem Africa, NextSMS, Africa’s Talking, or Twilio) and registered Sender ID in Institution Settings.',
   },
   {
-    q: 'What happens to election records if a subscription expires?',
-    a: 'Completed election records and audit logs are never automatically deleted when a subscription expires. Institutions retain archival protection and structured data export options.',
+    q: 'Are completed election records kept if a subscription expires?',
+    a: 'Yes. Completed election records, tallies, and append-only audit logs are protected against automatic deletion when a subscription lapses, with structured export options for institutional offboarding.',
   },
 ];
 
 export function HomePage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   return (
-    <div>
-      {/* 1. Hero Section */}
-      <section className="border-b border-border-subtle bg-surface-card">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+    <div className="bg-white text-[#0E1715]">
+      {/* 1. Asymmetric 2-Column Hero (Inspired by reference) */}
+      <section className="border-b border-[#E5ECE9] bg-[#F7FAF8]">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
           <div className="grid items-center gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <Badge variant="primary" className="mb-4">
-                Multi-Institution Online Voting SaaS
-              </Badge>
-              <h1 className="text-3xl font-bold tracking-tight text-brand-navy sm:text-5xl sm:leading-[1.12]">
-                {t('hero.headline')}
+            {/* Left Copy Column */}
+            <div className="lg:col-span-6">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#DCE5E1] bg-white px-3.5 py-1 text-xs font-semibold text-[#133D36]">
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Multi-Institution Online Voting SaaS</span>
+              </div>
+
+              <h1 className="text-4xl font-bold tracking-tight text-[#0E1715] sm:text-5xl sm:leading-[1.12]">
+                {language === 'en' ? (
+                  <>
+                    Every Vote{' '}
+                    <span className="inline-block rounded-lg bg-[#D9F95B] px-2.5 py-0.5 text-[#133D36]">
+                      Matters.
+                    </span>
+                    <br />
+                    Every Voice Counts.
+                  </>
+                ) : (
+                  t('hero.headline')
+                )}
               </h1>
-              <p className="mt-5 max-w-2xl text-base leading-relaxed text-ink-secondary sm:text-lg">
+
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-[#5B6B67]">
                 {t('hero.subtext')}
               </p>
+
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Button size="lg" asChild>
-                  <Link to="/register">
-                    {t('hero.primaryCta')}
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </Button>
-                <Button variant="outline" size="lg" asChild>
-                  <Link to="/features">{t('hero.secondaryCta')}</Link>
-                </Button>
+                <Link
+                  to="/register"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#133D36] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0E2F2A]"
+                >
+                  {t('hero.primaryCta')}
+                </Link>
+                <Link
+                  to="/features"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#D4DFDA] bg-white px-6 py-3 text-sm font-semibold text-[#0E1715] transition-colors hover:bg-[#EEF3F1]"
+                >
+                  {t('hero.secondaryCta')}
+                </Link>
               </div>
-              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-ink-secondary">
+
+              <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-[#5B6B67]">
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-status-success" aria-hidden="true" />
+                  <CheckCircle2 className="h-4 w-4 text-[#133D36]" aria-hidden="true" />
                   Verify the voter, protect the vote
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-status-success" aria-hidden="true" />
-                  Strict multi-tenant RLS isolation
+                  <CheckCircle2 className="h-4 w-4 text-[#133D36]" aria-hidden="true" />
+                  Isolated PostgreSQL ballot vault
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-status-success" aria-hidden="true" />
-                  English &amp; Swahili ready
+                  <CheckCircle2 className="h-4 w-4 text-[#133D36]" aria-hidden="true" />
+                  English &amp; Kiswahili
                 </span>
               </div>
             </div>
 
-            {/* Structured Architecture Preview Card (No fake stats or invented logos) */}
-            <div className="lg:col-span-5">
-              <Card className="border-border-strong bg-surface-page">
-                <CardContent className="space-y-4 p-6">
-                  <div className="flex items-center justify-between border-b border-border-subtle pb-3">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-                      Four-Boundary Voting Security
-                    </span>
-                    <ShieldCheck className="h-4 w-4 text-brand-primary" aria-hidden="true" />
+            {/* Right Clean Bento-Card Cluster (Real iVote Voting Engine Preview) */}
+            <div className="lg:col-span-6">
+              <div className="relative rounded-2xl border border-[#DCE5E1] bg-[#EEF3F1] p-5 sm:p-6">
+                <div className="grid gap-4 sm:grid-cols-12">
+                  {/* Main Ballot Card */}
+                  <div className="rounded-xl border border-[#DCE5E1] bg-white p-5 sm:col-span-7">
+                    <div className="flex items-center justify-between border-b border-[#EDF2F0] pb-3">
+                      <div>
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5B6B67]">
+                          Secret Ballot Workflow
+                        </p>
+                        <p className="mt-0.5 text-sm font-bold text-[#0E1715]">
+                          Blind-Signed Credential
+                        </p>
+                      </div>
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#133D36] text-[#D9F95B]">
+                        <Lock className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                    </div>
+
+                    <div className="mt-4 space-y-2.5 text-xs">
+                      <div className="flex items-center justify-between rounded-lg bg-[#F7FAF8] px-3 py-2.5">
+                        <span className="font-medium text-[#0E1715]">1. OTP Identity Check</span>
+                        <span className="rounded bg-[#D9F95B] px-2 py-0.5 font-semibold text-[#133D36]">
+                          Verified
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between rounded-lg bg-[#F7FAF8] px-3 py-2.5">
+                        <span className="font-medium text-[#0E1715]">2. RFC 9474 Blind Token</span>
+                        <span className="rounded bg-[#E5ECE9] px-2 py-0.5 font-semibold text-[#133D36]">
+                          Unlinkable
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between rounded-lg bg-[#F7FAF8] px-3 py-2.5">
+                        <span className="font-medium text-[#0E1715]">3. Atomic Vault Write</span>
+                        <span className="rounded bg-[#E5ECE9] px-2 py-0.5 font-semibold text-[#133D36]">
+                          Single-Use
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                  <ol className="space-y-3 text-sm">
-                    <li className="rounded-md border border-border-subtle bg-surface-card p-3">
-                      <p className="font-semibold text-ink-primary">A. Identity &amp; Eligibility</p>
-                      <p className="mt-0.5 text-xs text-ink-secondary">
-                        Validates institutional register &amp; salted OTP challenge. Records claim
-                        only — never ballot choices.
+
+                  {/* Right Floating Dark-Green & Lime Status Cards */}
+                  <div className="flex flex-col justify-between gap-4 sm:col-span-5">
+                    <div className="rounded-xl bg-[#133D36] p-4 text-white">
+                      <div className="flex items-center justify-between">
+                        <span className="rounded-md bg-[#D9F95B] px-2 py-0.5 text-[11px] font-bold text-[#133D36]">
+                          BALLOT VAULT
+                        </span>
+                        <KeyRound className="h-4 w-4 text-[#D9F95B]" aria-hidden="true" />
+                      </div>
+                      <p className="mt-4 text-lg font-bold tracking-tight text-[#D9F95B]">
+                        Zero Voter IDs
                       </p>
-                    </li>
-                    <li className="rounded-md border border-border-subtle bg-surface-card p-3">
-                      <p className="font-semibold text-ink-primary">B. Blind Voting Authorization</p>
-                      <p className="mt-0.5 text-xs text-ink-secondary">
-                        Issues a single-use RFC 9474 blind-signed credential unlinkable to the
-                        voter&apos;s identity.
+                      <p className="mt-1 text-xs leading-relaxed text-[#B5CAC5]">
+                        No foreign keys link voters to candidate choices.
                       </p>
-                    </li>
-                    <li className="rounded-md border border-border-subtle bg-surface-card p-3">
-                      <p className="font-semibold text-ink-primary">C. Isolated Ballot Vault</p>
-                      <p className="mt-0.5 text-xs text-ink-secondary">
-                        Separate PostgreSQL schema with zero voter foreign keys, atomic double-spend
-                        prevention, and hash chaining.
+                    </div>
+
+                    <div className="rounded-xl border border-[#DCE5E1] bg-white p-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5B6B67]">
+                        Tamper-Evident Receipt
                       </p>
-                    </li>
-                    <li className="rounded-md border border-border-subtle bg-surface-card p-3">
-                      <p className="font-semibold text-ink-primary">D. Verified Tally &amp; Audit</p>
-                      <p className="mt-0.5 text-xs text-ink-secondary">
-                        Freezes voting at close, verifies chain integrity, applies tie rules, and
-                        publishes auditable reports.
+                      <p className="mt-1 font-mono text-sm font-bold text-[#0E1715]">
+                        IVT-8K4P-92MX
                       </p>
-                    </li>
-                  </ol>
-                </CardContent>
-              </Card>
+                      <p className="mt-1 text-[11px] text-[#5B6B67]">
+                        Confirms acceptance without revealing selections.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Platform Features */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
-          <h2 className="text-2xl font-bold tracking-tight text-brand-navy sm:text-3xl">
-            Engineered for Institutional Election Integrity
-          </h2>
-          <p className="mt-2 text-sm text-ink-secondary sm:text-base">
-            Every layer of iVote — from voter registration to final result publication — is built
-            for accountability, privacy, and operational clarity.
+      {/* 2. Institutional Sectors Strip (Honest categories — zero invented customer logos) */}
+      <section className="border-b border-[#EDF2F0] bg-white py-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <p className="text-center text-xs font-semibold uppercase tracking-widest text-[#5B6B67]">
+            Built for Independent Institutions Across Every Sector
           </p>
-        </div>
-
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {platformFeatures.map((feature) => {
-            const Icon = feature.icon;
-            return (
-              <Card key={feature.title}>
-                <CardContent className="p-6">
-                  <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-md border border-border-subtle bg-surface-page text-brand-primary">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <h3 className="text-base font-semibold text-ink-primary">{feature.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-                    {feature.description}
-                  </p>
-                </CardContent>
-              </Card>
-            );
-          })}
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-10 gap-y-3">
+            {sectorTags.map((sector) => (
+              <span
+                key={sector}
+                className="text-sm font-bold tracking-wider text-[#80918D]"
+              >
+                {sector}
+              </span>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* 3. How iVote Works */}
-      <section className="border-y border-border-subtle bg-surface-card py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <h2 className="text-2xl font-bold tracking-tight text-brand-navy sm:text-3xl">
-              How iVote Works
-            </h2>
-            <p className="mt-2 text-sm text-ink-secondary sm:text-base">
-              A structured, auditable lifecycle from institutional setup to official results.
-            </p>
-          </div>
-          <div className="mt-10 grid gap-5 md:grid-cols-5">
-            {workflowSteps.map((item) => (
-              <div
-                key={item.step}
-                className="rounded-lg border border-border-subtle bg-surface-page p-5"
-              >
-                <span className="font-mono text-xs font-semibold text-brand-primary">
-                  STEP {item.step}
+      {/* 3. Asymmetric Bento Showcase Grid (Matching reference middle section) */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="grid gap-5 lg:grid-cols-12">
+          {/* Left Large Feature Card */}
+          <div className="flex flex-col justify-between rounded-2xl border border-[#DCE5E1] bg-[#EEF3F1] p-6 sm:p-8 lg:col-span-7">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-[#133D36]">
+                <Vote className="h-3.5 w-3.5" aria-hidden="true" />
+                Live Election Monitoring
+              </span>
+              <h2 className="mt-4 text-2xl font-bold tracking-tight text-[#0E1715] sm:text-3xl">
+                Monitor turnout in real time without exposing interim results.
+              </h2>
+              <p className="mt-2 max-w-lg text-sm leading-relaxed text-[#5B6B67]">
+                Authorized officers track eligible voters, OTP verifications, and aggregate ballot
+                submission progress while candidate totals stay sealed until official closure.
+              </p>
+            </div>
+
+            <div className="mt-8 rounded-xl border border-[#DCE5E1] bg-white p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium text-[#5B6B67]">Confidentiality Default</p>
+                  <p className="mt-0.5 text-lg font-bold text-[#0E1715]">
+                    Interim Tallies Sealed
+                  </p>
+                </div>
+                <span className="rounded-md bg-[#133D36] px-2.5 py-1 text-xs font-semibold text-[#D9F95B]">
+                  Hash-Chained
                 </span>
-                <h3 className="mt-2 text-sm font-semibold text-ink-primary">{item.title}</h3>
-                <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
-                  {item.description}
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-3 border-t border-[#EDF2F0] pt-4 text-center">
+                <div className="rounded-lg bg-[#F7FAF8] p-2.5">
+                  <p className="text-xs text-[#5B6B67]">Boundary A</p>
+                  <p className="mt-0.5 text-xs font-bold text-[#0E1715]">Voter Register</p>
+                </div>
+                <div className="rounded-lg bg-[#F7FAF8] p-2.5">
+                  <p className="text-xs text-[#5B6B67]">Boundary B</p>
+                  <p className="mt-0.5 text-xs font-bold text-[#0E1715]">Blind Credential</p>
+                </div>
+                <div className="rounded-lg bg-[#F7FAF8] p-2.5">
+                  <p className="text-xs text-[#5B6B67]">Boundary C</p>
+                  <p className="mt-0.5 text-xs font-bold text-[#0E1715]">Ballot Vault</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Stacked Dark-Green + Soft-Sage Cards */}
+          <div className="flex flex-col gap-5 lg:col-span-5">
+            <div className="flex flex-1 flex-col justify-between rounded-2xl bg-[#133D36] p-7 text-white">
+              <div className="flex items-center justify-between">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#245A51] text-[#D9F95B]">
+                  <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <Link
+                  to="/security"
+                  aria-label="Read Security Architecture"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[#245A51] text-white transition-colors hover:bg-[#1D4E46]"
+                >
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+              <div className="mt-8">
+                <p className="text-4xl font-bold tracking-tight text-[#D9F95B]">4 Layers</p>
+                <p className="mt-2 text-sm text-[#C8D8D4]">
+                  Separated security boundaries between identity, authorization, encrypted ballot
+                  storage, and verified tallying.
                 </p>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
+            </div>
 
-      {/* 4. Who Can Use iVote */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="grid items-center gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <h2 className="text-2xl font-bold tracking-tight text-brand-navy sm:text-3xl">
-              Built for Organizations of Every Structure
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-ink-secondary sm:text-base">
-              Whether running multi-faculty university student elections, annual cooperative board
-              votes, or corporate governance polls, iVote adapts to your institutional rules.
-            </p>
-            <div className="mt-6">
-              <Button variant="outline" asChild>
-                <Link to="/pricing">View Subscription Plans</Link>
-              </Button>
+            <div className="flex flex-1 flex-col justify-center rounded-2xl border border-[#DCE5E1] bg-[#EEF3F1] p-7">
+              <p className="text-4xl font-bold tracking-tight text-[#0E1715]">100% RLS</p>
+              <p className="mt-2 text-sm text-[#5B6B67]">
+                Strict PostgreSQL Row Level Security isolating every institution&apos;s voters,
+                elections, candidates, and audit trails.
+              </p>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:col-span-7">
-            {institutionTypes.map((label) => (
-              <div
-                key={label}
-                className="flex items-center gap-2 rounded-md border border-border-subtle bg-surface-card px-4 py-3.5 text-sm font-medium text-ink-primary"
-              >
-                <Users className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
-                <span>{label}</span>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
-      {/* 5. FAQ */}
-      <section className="border-t border-border-subtle bg-surface-card py-16">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <h2 className="text-2xl font-bold tracking-tight text-brand-navy">
-            Frequently Asked Questions
+      {/* 4. 3-Column Bento Tools Section (Matching "Unlock smart tools" section in reference) */}
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#133D36]">
+            COMPLETE ELECTION LIFECYCLE
+          </p>
+          <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#0E1715] sm:text-4xl">
+            Unlock purpose-built tools for transparent institutional elections.
           </h2>
-          <div className="mt-8 divide-y divide-border-subtle border-y border-border-subtle">
-            {faqs.map((faq) => (
-              <div key={faq.q} className="py-5">
-                <h3 className="text-sm font-semibold text-ink-primary">{faq.q}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{faq.a}</p>
+        </div>
+
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
+          {/* Card 1: Soft Sage */}
+          <div className="flex flex-col justify-between rounded-2xl border border-[#DCE5E1] bg-[#EEF3F1] p-6">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#133D36]">
+                  <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <Link
+                  to="/features"
+                  aria-label="Explore Voter Management"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#0E1715] transition-colors hover:bg-[#133D36] hover:text-white"
+                >
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
               </div>
-            ))}
+              <h3 className="mt-5 text-xl font-bold text-[#0E1715]">
+                Validated CSV &amp; Excel Voter Imports
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#5B6B67]">
+                Upload institutional voter registers with automated duplicate detection, contact
+                validation, preview summaries, and error reporting.
+              </p>
+            </div>
+            <div className="mt-6 rounded-xl bg-white p-3.5 text-xs text-[#5B6B67]">
+              Supports CSV &amp; XLSX • Duplicate prevention • Eligibility groups
+            </div>
+          </div>
+
+          {/* Card 2: Clean Light */}
+          <div className="flex flex-col justify-between rounded-2xl border border-[#DCE5E1] bg-[#F7FAF8] p-6">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#133D36] text-[#D9F95B]">
+                  <Building2 className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <Link
+                  to="/how-it-works"
+                  aria-label="Explore Multi-Institution Management"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#0E1715] transition-colors hover:bg-[#133D36] hover:text-white"
+                >
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+              <h3 className="mt-5 text-xl font-bold text-[#0E1715]">
+                Multi-Role &amp; Auditor Governance
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#5B6B67]">
+                Assign Institution Admins, Election Managers, Officers, and read-only Auditors with
+                granular permissions and append-only audit logs.
+              </p>
+            </div>
+            <div className="mt-6 rounded-xl border border-[#E5ECE9] bg-white p-3.5 text-xs text-[#5B6B67]">
+              19 granular permissions • Read-only Auditor portal • Hash-chained logs
+            </div>
+          </div>
+
+          {/* Card 3: Deep Forest Green Featured CTA Card (with Lime button) */}
+          <div className="flex flex-col justify-between rounded-2xl bg-[#133D36] p-6 text-white">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="rounded-md bg-[#1D4E46] px-2.5 py-1 text-xs font-semibold text-[#D9F95B]">
+                  GET STARTED
+                </span>
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D9F95B] text-[#133D36]">
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </span>
+              </div>
+              <h3 className="mt-5 text-xl font-bold text-white">
+                Launch Your Institution Account Now
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#B5CAC5]">
+                Register your organization, complete Super Admin verification, configure custom SMS
+                Sender IDs, and conduct your next election with confidence.
+              </p>
+            </div>
+            <div className="mt-6">
+              <Link
+                to="/register"
+                className="inline-flex w-full items-center justify-center rounded-lg bg-[#D9F95B] px-4 py-2.5 text-sm font-bold text-[#133D36] transition-colors hover:bg-[#CBEB49]"
+              >
+                Register Institution
+              </Link>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 6. Call to Action */}
-      <section className="border-t border-border-subtle bg-brand-navy py-14 text-white">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight">
-              Ready to modernize your institution&apos;s elections?
+      {/* 5. Clean Interactive FAQ Accordion */}
+      <section className="border-t border-[#E5ECE9] bg-[#F7FAF8] py-16">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#133D36]">FAQ</p>
+            <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#0E1715] sm:text-3xl">
+              Frequently Asked Questions
             </h2>
-            <p className="mt-1.5 text-sm text-slate-300">
-              Register your institution today and start configuring your first election securely.
-            </p>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <Button variant="primary" size="lg" asChild>
-              <Link to="/register">Register Institution</Link>
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              className="border-slate-600 bg-transparent text-white hover:bg-slate-800"
-              asChild
-            >
-              <Link to="/contact">Contact Team</Link>
-            </Button>
+
+          <div className="mt-8 space-y-3">
+            {faqs.map((faq, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div
+                  key={faq.q}
+                  className="rounded-xl border border-[#DCE5E1] bg-white transition-colors"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-[#0E1715]"
+                    aria-expanded={isOpen}
+                  >
+                    <span>{faq.q}</span>
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-[#5B6B67] transition-transform ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {isOpen ? (
+                    <div className="border-t border-[#EDF2F0] px-5 py-4 text-sm leading-relaxed text-[#5B6B67]">
+                      {faq.a}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Final Deep-Green CTA Card Banner (Matching bottom of reference) */}
+      <section className="bg-white py-16">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+          <div className="rounded-2xl bg-[#133D36] px-6 py-12 text-center text-white sm:px-12">
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              Ready to conduct verifiable, secret institutional elections?
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm text-[#B5CAC5]">
+              Start with a 14-day institutional trial. Every election record and audit log stays
+              protected.
+            </p>
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                to="/register"
+                className="inline-flex items-center justify-center rounded-lg bg-[#D9F95B] px-6 py-3 text-sm font-bold text-[#133D36] transition-colors hover:bg-[#CBEB49]"
+              >
+                Get Started
+              </Link>
+              <Link
+                to="/contact"
+                className="inline-flex items-center justify-center rounded-lg border border-[#2B6359] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1D4E46]"
+              >
+                Contact Support
+              </Link>
+            </div>
           </div>
         </div>
       </section>

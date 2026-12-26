@@ -17,7 +17,10 @@ describe('HomePage', () => {
     expect(
       screen.getByRole('heading', { name: /Every Vote Matters\. Every Voice Counts\./i })
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Get Started/i })).toHaveAttribute('href', '/register');
+    expect(screen.getAllByRole('link', { name: /Get Started/i })[0]).toHaveAttribute(
+      'href',
+      '/register'
+    );
     expect(screen.getByRole('link', { name: /Explore Features/i })).toHaveAttribute(
       'href',
       '/features'
