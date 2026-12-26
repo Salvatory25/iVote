@@ -40,6 +40,11 @@ import {
   SuperAdminAuditPage,
   SuperAdminSettingsPage,
 } from '@/features/super-admin/SuperAdminSettingsAndAuditPages';
+import { InstitutionDashboardPage } from '@/features/institution/InstitutionDashboardPage';
+import { InstitutionProfilePage } from '@/features/institution/InstitutionProfilePage';
+import { InstitutionSettingsPage } from '@/features/institution/InstitutionSettingsPage';
+import { InstitutionUsersPage } from '@/features/institution/InstitutionUsersPage';
+import { InstitutionVotersPage } from '@/features/institution/InstitutionVotersPage';
 
 const superAdminNav: SidebarNavItem[] = [
   { to: '/super-admin/dashboard', label: 'Platform Overview', icon: LayoutDashboard },
@@ -129,26 +134,8 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <Navigate to="/institution/dashboard" replace /> },
-      {
-        path: 'dashboard',
-        element: (
-          <PortalModuleShell
-            title="Institution Dashboard"
-            description="Live election status, voter eligibility metrics, and institutional activity."
-            phaseLabel="Phase 3 Target"
-          />
-        ),
-      },
-      {
-        path: 'profile',
-        element: (
-          <PortalModuleShell
-            title="Institution Profile"
-            description="Official institutional identity, logo, timezone, and default language."
-            phaseLabel="Phase 3 Target"
-          />
-        ),
-      },
+      { path: 'dashboard', element: <InstitutionDashboardPage /> },
+      { path: 'profile', element: <InstitutionProfilePage /> },
       {
         path: 'elections',
         element: (
@@ -199,26 +186,8 @@ export const router = createBrowserRouter([
           />
         ),
       },
-      {
-        path: 'voters',
-        element: (
-          <PortalModuleShell
-            title="Voter Register"
-            description="Import CSV/Excel voter lists, validate records, and manage eligibility."
-            phaseLabel="Phase 3 Target"
-          />
-        ),
-      },
-      {
-        path: 'users',
-        element: (
-          <PortalModuleShell
-            title="Staff & Role Management"
-            description="Invite election managers, officers, and auditors with granular permissions."
-            phaseLabel="Phase 3 Target"
-          />
-        ),
-      },
+      { path: 'voters', element: <InstitutionVotersPage /> },
+      { path: 'users', element: <InstitutionUsersPage /> },
       {
         path: 'reports',
         element: (
@@ -249,16 +218,7 @@ export const router = createBrowserRouter([
           />
         ),
       },
-      {
-        path: 'settings',
-        element: (
-          <PortalModuleShell
-            title="Institution Settings"
-            description="Configure SMS provider, Sender ID, email sender, security, and retention."
-            phaseLabel="Phase 3 Target"
-          />
-        ),
-      },
+      { path: 'settings', element: <InstitutionSettingsPage /> },
     ],
   },
 
