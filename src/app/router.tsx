@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import {
   Activity,
@@ -20,50 +20,71 @@ import { PublicLayout } from '@/app/layouts/PublicLayout';
 import { DashboardLayout, type SidebarNavItem } from '@/app/layouts/DashboardLayout';
 import { ProtectedRoute } from '@/components/navigation/ProtectedRoute';
 import { PortalModuleShell } from '@/components/feedback/PortalModuleShell';
+import {
+  isChunkLoadError,
+  RouteErrorBoundary,
+  triggerSafeChunkReload,
+} from '@/components/feedback/RouteErrorBoundary';
 import { Skeleton } from '@/components/ui/skeleton';
 import { HomePage } from '@/features/public/HomePage';
 
+function lazyWithRetry<T extends ComponentType<unknown>>(
+  importer: () => Promise<{ default: T }>
+) {
+  return lazy(async () => {
+    try {
+      return await importer();
+    } catch (err) {
+      if (isChunkLoadError(err) && triggerSafeChunkReload()) {
+        // Reload in progress — keep Suspense fallback visible briefly
+        return new Promise<{ default: T }>(() => {});
+      }
+      throw err;
+    }
+  });
+}
+
 // Lazy-loaded routes for fast mobile loading on campus 3G networks
-const AboutPage = lazy(() => import('@/features/public/MarketingPages').then((m) => ({ default: m.AboutPage })));
-const FeaturesPage = lazy(() => import('@/features/public/MarketingPages').then((m) => ({ default: m.FeaturesPage })));
-const HowItWorksPage = lazy(() => import('@/features/public/MarketingPages').then((m) => ({ default: m.HowItWorksPage })));
-const SecurityPage = lazy(() => import('@/features/public/MarketingPages').then((m) => ({ default: m.SecurityPage })));
-const PricingPage = lazy(() => import('@/features/public/MarketingPages').then((m) => ({ default: m.PricingPage })));
-const ContactPage = lazy(() => import('@/features/public/MarketingPages').then((m) => ({ default: m.ContactPage })));
-const TermsPage = lazy(() => import('@/features/public/TermsPage').then((m) => ({ default: m.TermsPage })));
+const AboutPage = lazyWithRetry(() => import('@/features/public/MarketingPages').then((m) => ({ default: m.AboutPage })));
+const FeaturesPage = lazyWithRetry(() => import('@/features/public/MarketingPages').then((m) => ({ default: m.FeaturesPage })));
+const HowItWorksPage = lazyWithRetry(() => import('@/features/public/MarketingPages').then((m) => ({ default: m.HowItWorksPage })));
+const SecurityPage = lazyWithRetry(() => import('@/features/public/MarketingPages').then((m) => ({ default: m.SecurityPage })));
+const PricingPage = lazyWithRetry(() => import('@/features/public/MarketingPages').then((m) => ({ default: m.PricingPage })));
+const ContactPage = lazyWithRetry(() => import('@/features/public/MarketingPages').then((m) => ({ default: m.ContactPage })));
+const TermsPage = lazyWithRetry(() => import('@/features/public/TermsPage').then((m) => ({ default: m.TermsPage })));
 
-const LoginPage = lazy(() => import('@/features/auth/LoginPage').then((m) => ({ default: m.LoginPage })));
-const RegisterPage = lazy(() => import('@/features/auth/RegisterPage').then((m) => ({ default: m.RegisterPage })));
-const ForgotPasswordPage = lazy(() => import('@/features/auth/RecoveryPages').then((m) => ({ default: m.ForgotPasswordPage })));
-const VerifyEmailPage = lazy(() => import('@/features/auth/RecoveryPages').then((m) => ({ default: m.VerifyEmailPage })));
+const LoginPage = lazyWithRetry(() => import('@/features/auth/LoginPage').then((m) => ({ default: m.LoginPage })));
+const RegisterPage = lazyWithRetry(() => import('@/features/auth/RegisterPage').then((m) => ({ default: m.RegisterPage })));
+const ForgotPasswordPage = lazyWithRetry(() => import('@/features/auth/RecoveryPages').then((m) => ({ default: m.ForgotPasswordPage })));
+const VerifyEmailPage = lazyWithRetry(() => import('@/features/auth/RecoveryPages').then((m) => ({ default: m.VerifyEmailPage })));
 
-const PublicVotingPage = lazy(() => import('@/features/voting/PublicVotingPage').then((m) => ({ default: m.PublicVotingPage })));
-const VerifyReceiptPage = lazy(() => import('@/features/voting/VerifyReceiptPage').then((m) => ({ default: m.VerifyReceiptPage })));
-const VoterPortalElectionsPage = lazy(() => import('@/features/voting/VoterAndAuditorPages').then((m) => ({ default: m.VoterPortalElectionsPage })));
-const AuditorOverviewPage = lazy(() => import('@/features/voting/VoterAndAuditorPages').then((m) => ({ default: m.AuditorOverviewPage })));
+const PublicVotingPage = lazyWithRetry(() => import('@/features/voting/PublicVotingPage').then((m) => ({ default: m.PublicVotingPage })));
+const VerifyReceiptPage = lazyWithRetry(() => import('@/features/voting/VerifyReceiptPage').then((m) => ({ default: m.VerifyReceiptPage })));
+const VoterPortalElectionsPage = lazyWithRetry(() => import('@/features/voting/VoterAndAuditorPages').then((m) => ({ default: m.VoterPortalElectionsPage })));
+const AuditorOverviewPage = lazyWithRetry(() => import('@/features/voting/VoterAndAuditorPages').then((m) => ({ default: m.AuditorOverviewPage })));
 
-const SuperAdminDashboardPage = lazy(() => import('@/features/super-admin/SuperAdminDashboardPage').then((m) => ({ default: m.SuperAdminDashboardPage })));
-const SuperAdminInstitutionsPage = lazy(() => import('@/features/super-admin/SuperAdminInstitutionsPage').then((m) => ({ default: m.SuperAdminInstitutionsPage })));
-const SuperAdminSubscriptionsPage = lazy(() => import('@/features/super-admin/SuperAdminSubscriptionsPage').then((m) => ({ default: m.SuperAdminSubscriptionsPage })));
-const SuperAdminUsersPage = lazy(() => import('@/features/super-admin/SuperAdminUsersPage').then((m) => ({ default: m.SuperAdminUsersPage })));
-const SuperAdminAnalyticsPage = lazy(() => import('@/features/super-admin/SuperAdminSettingsAndAuditPages').then((m) => ({ default: m.SuperAdminAnalyticsPage })));
-const SuperAdminAuditPage = lazy(() => import('@/features/super-admin/SuperAdminSettingsAndAuditPages').then((m) => ({ default: m.SuperAdminAuditPage })));
-const SuperAdminSettingsPage = lazy(() => import('@/features/super-admin/SuperAdminSettingsAndAuditPages').then((m) => ({ default: m.SuperAdminSettingsPage })));
+const SuperAdminDashboardPage = lazyWithRetry(() => import('@/features/super-admin/SuperAdminDashboardPage').then((m) => ({ default: m.SuperAdminDashboardPage })));
+const SuperAdminInstitutionsPage = lazyWithRetry(() => import('@/features/super-admin/SuperAdminInstitutionsPage').then((m) => ({ default: m.SuperAdminInstitutionsPage })));
+const SuperAdminSubscriptionsPage = lazyWithRetry(() => import('@/features/super-admin/SuperAdminSubscriptionsPage').then((m) => ({ default: m.SuperAdminSubscriptionsPage })));
+const SuperAdminUsersPage = lazyWithRetry(() => import('@/features/super-admin/SuperAdminUsersPage').then((m) => ({ default: m.SuperAdminUsersPage })));
+const SuperAdminAnalyticsPage = lazyWithRetry(() => import('@/features/super-admin/SuperAdminSettingsAndAuditPages').then((m) => ({ default: m.SuperAdminAnalyticsPage })));
+const SuperAdminAuditPage = lazyWithRetry(() => import('@/features/super-admin/SuperAdminSettingsAndAuditPages').then((m) => ({ default: m.SuperAdminAuditPage })));
+const SuperAdminSettingsPage = lazyWithRetry(() => import('@/features/super-admin/SuperAdminSettingsAndAuditPages').then((m) => ({ default: m.SuperAdminSettingsPage })));
 
-const InstitutionDashboardPage = lazy(() => import('@/features/institution/InstitutionDashboardPage').then((m) => ({ default: m.InstitutionDashboardPage })));
-const InstitutionProfilePage = lazy(() => import('@/features/institution/InstitutionProfilePage').then((m) => ({ default: m.InstitutionProfilePage })));
-const InstitutionSettingsPage = lazy(() => import('@/features/institution/InstitutionSettingsPage').then((m) => ({ default: m.InstitutionSettingsPage })));
-const InstitutionUsersPage = lazy(() => import('@/features/institution/InstitutionUsersPage').then((m) => ({ default: m.InstitutionUsersPage })));
-const InstitutionVotersPage = lazy(() => import('@/features/institution/InstitutionVotersPage').then((m) => ({ default: m.InstitutionVotersPage })));
-const InstitutionReportsPage = lazy(() => import('@/features/institution/InstitutionOpsPages').then((m) => ({ default: m.InstitutionReportsPage })));
-const InstitutionAuditPage = lazy(() => import('@/features/institution/InstitutionOpsPages').then((m) => ({ default: m.InstitutionAuditPage })));
-const InstitutionNotificationsPage = lazy(() => import('@/features/institution/InstitutionOpsPages').then((m) => ({ default: m.InstitutionNotificationsPage })));
+const InstitutionDashboardPage = lazyWithRetry(() => import('@/features/institution/InstitutionDashboardPage').then((m) => ({ default: m.InstitutionDashboardPage })));
+const InstitutionProfilePage = lazyWithRetry(() => import('@/features/institution/InstitutionProfilePage').then((m) => ({ default: m.InstitutionProfilePage })));
+const InstitutionSettingsPage = lazyWithRetry(() => import('@/features/institution/InstitutionSettingsPage').then((m) => ({ default: m.InstitutionSettingsPage })));
+const InstitutionUsersPage = lazyWithRetry(() => import('@/features/institution/InstitutionUsersPage').then((m) => ({ default: m.InstitutionUsersPage })));
+const InstitutionVotersPage = lazyWithRetry(() => import('@/features/institution/InstitutionVotersPage').then((m) => ({ default: m.InstitutionVotersPage })));
+const InstitutionReportsPage = lazyWithRetry(() => import('@/features/institution/InstitutionOpsPages').then((m) => ({ default: m.InstitutionReportsPage })));
+const InstitutionAuditPage = lazyWithRetry(() => import('@/features/institution/InstitutionOpsPages').then((m) => ({ default: m.InstitutionAuditPage })));
+const InstitutionNotificationsPage = lazyWithRetry(() => import('@/features/institution/InstitutionOpsPages').then((m) => ({ default: m.InstitutionNotificationsPage })));
 
-const ElectionsListPage = lazy(() => import('@/features/elections/ElectionsListPage').then((m) => ({ default: m.ElectionsListPage })));
-const CreateElectionWizardPage = lazy(() => import('@/features/elections/CreateElectionWizardPage').then((m) => ({ default: m.CreateElectionWizardPage })));
-const ElectionWorkspacePage = lazy(() => import('@/features/elections/ElectionWorkspacePage').then((m) => ({ default: m.ElectionWorkspacePage })));
-const PositionsPage = lazy(() => import('@/features/elections/PositionsPage').then((m) => ({ default: m.PositionsPage })));
-const CandidatesPage = lazy(() => import('@/features/elections/CandidatesPage').then((m) => ({ default: m.CandidatesPage })));
+const ElectionsListPage = lazyWithRetry(() => import('@/features/elections/ElectionsListPage').then((m) => ({ default: m.ElectionsListPage })));
+const CreateElectionWizardPage = lazyWithRetry(() => import('@/features/elections/CreateElectionWizardPage').then((m) => ({ default: m.CreateElectionWizardPage })));
+const ElectionWorkspacePage = lazyWithRetry(() => import('@/features/elections/ElectionWorkspacePage').then((m) => ({ default: m.ElectionWorkspacePage })));
+const PositionsPage = lazyWithRetry(() => import('@/features/elections/PositionsPage').then((m) => ({ default: m.PositionsPage })));
+const CandidatesPage = lazyWithRetry(() => import('@/features/elections/CandidatesPage').then((m) => ({ default: m.CandidatesPage })));
 
 function Lazy({ children }: { children: ReactNode }) {
   return (
@@ -121,6 +142,7 @@ const auditorNav: SidebarNavItem[] = [
 export const router = createBrowserRouter([
   {
     element: <PublicLayout />,
+    errorElement: <RouteErrorBoundary />,
     children: [
       { path: '/', element: <HomePage /> },
       { path: '/about', element: <Lazy><AboutPage /></Lazy> },
@@ -132,17 +154,18 @@ export const router = createBrowserRouter([
       { path: '/terms', element: <Lazy><TermsPage /></Lazy> },
     ],
   },
-  { path: '/login', element: <Lazy><LoginPage /></Lazy> },
-  { path: '/register', element: <Lazy><RegisterPage /></Lazy> },
-  { path: '/forgot-password', element: <Lazy><ForgotPasswordPage /></Lazy> },
-  { path: '/verify-email', element: <Lazy><VerifyEmailPage /></Lazy> },
-  { path: '/vote/:electionRef', element: <Lazy><PublicVotingPage /></Lazy> },
-  { path: '/results/:electionRef', element: <Lazy><PublicVotingPage /></Lazy> },
-  { path: '/verify-receipt', element: <Lazy><VerifyReceiptPage /></Lazy> },
+  { path: '/login', element: <Lazy><LoginPage /></Lazy>, errorElement: <RouteErrorBoundary /> },
+  { path: '/register', element: <Lazy><RegisterPage /></Lazy>, errorElement: <RouteErrorBoundary /> },
+  { path: '/forgot-password', element: <Lazy><ForgotPasswordPage /></Lazy>, errorElement: <RouteErrorBoundary /> },
+  { path: '/verify-email', element: <Lazy><VerifyEmailPage /></Lazy>, errorElement: <RouteErrorBoundary /> },
+  { path: '/vote/:electionRef', element: <Lazy><PublicVotingPage /></Lazy>, errorElement: <RouteErrorBoundary /> },
+  { path: '/results/:electionRef', element: <Lazy><PublicVotingPage /></Lazy>, errorElement: <RouteErrorBoundary /> },
+  { path: '/verify-receipt', element: <Lazy><VerifyReceiptPage /></Lazy>, errorElement: <RouteErrorBoundary /> },
 
   // Super Admin Portal
   {
     path: '/super-admin',
+    errorElement: <RouteErrorBoundary />,
     element: (
       <ProtectedRoute allowedRoles={['super_admin']}>
         <DashboardLayout portalLabel="Super Admin" navItems={superAdminNav} />
@@ -163,6 +186,7 @@ export const router = createBrowserRouter([
   // Institution Portal
   {
     path: '/institution',
+    errorElement: <RouteErrorBoundary />,
     element: (
       <ProtectedRoute
         allowedRoles={['super_admin', 'institution_admin', 'election_manager', 'election_officer']}
@@ -191,6 +215,7 @@ export const router = createBrowserRouter([
   // Voter Portal
   {
     path: '/voter',
+    errorElement: <RouteErrorBoundary />,
     element: (
       <ProtectedRoute allowedRoles={['voter', 'institution_admin', 'super_admin']}>
         <DashboardLayout portalLabel="Voter Portal" navItems={voterNav} />
@@ -221,6 +246,7 @@ export const router = createBrowserRouter([
   // Auditor Portal (Strictly Read-Only)
   {
     path: '/auditor',
+    errorElement: <RouteErrorBoundary />,
     element: (
       <ProtectedRoute allowedRoles={['auditor', 'institution_admin', 'super_admin']}>
         <DashboardLayout portalLabel="Auditor (Read-Only)" navItems={auditorNav} />

@@ -39,14 +39,14 @@ export function DashboardLayout({
     activeMembership.institution.status !== 'active';
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-brand-navy text-slate-200">
-      <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
+    <div className="flex h-full flex-col bg-brand-navy text-white/85">
+      <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
         <Link to="/" className="flex items-center gap-2">
-          <BrandLogo inverted />
+          <BrandLogo inverted size="sm" />
         </Link>
         <button
           type="button"
-          className="rounded p-1 text-slate-400 hover:text-white lg:hidden"
+          className="rounded p-1 text-white/70 hover:text-white lg:hidden"
           onClick={() => setSidebarOpen(false)}
           aria-label="Close sidebar"
         >
@@ -54,8 +54,8 @@ export function DashboardLayout({
         </button>
       </div>
 
-      <div className="border-b border-slate-800 px-5 py-3">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+      <div className="border-b border-white/10 px-5 py-3">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-accent">
           {portalLabel}
         </p>
         {memberships.length > 1 ? (
@@ -63,7 +63,7 @@ export function DashboardLayout({
             aria-label="Active institution"
             value={activeMembership?.institution_id ?? ''}
             onChange={(e) => setActiveInstitutionId(e.target.value)}
-            className="mt-2 w-full rounded border border-slate-700 bg-brand-navySoft px-2.5 py-1.5 text-xs text-white"
+            className="mt-2 w-full rounded-lg border border-white/15 bg-brand-navySoft px-2.5 py-1.5 text-xs text-white"
           >
             {memberships.map((m) => (
               <option key={m.id} value={m.institution_id}>
@@ -72,7 +72,7 @@ export function DashboardLayout({
             ))}
           </select>
         ) : activeMembership ? (
-          <p className="mt-1 truncate text-sm font-medium text-white">
+          <p className="mt-1 truncate text-sm font-semibold text-white">
             {activeMembership.institution.name}
           </p>
         ) : null}
@@ -88,10 +88,10 @@ export function DashboardLayout({
               onClick={() => setSidebarOpen(false)}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                  'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                   isActive
-                    ? 'bg-brand-primary text-white'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                    ? 'bg-brand-accent font-semibold text-brand-navy'
+                    : 'text-white/80 hover:bg-brand-navySoft hover:text-white'
                 )
               }
             >
@@ -102,17 +102,17 @@ export function DashboardLayout({
         })}
       </nav>
 
-      <div className="border-t border-slate-800 p-4">
+      <div className="border-t border-white/10 p-4">
         <div className="mb-3">
           <p className="truncate text-sm font-medium text-white">
             {profile?.full_name || profile?.email || 'Authenticated User'}
           </p>
-          <p className="truncate text-xs text-slate-400">{profile?.email}</p>
+          <p className="truncate text-xs text-white/65">{profile?.email}</p>
         </div>
         <Button
           variant="outline"
           size="sm"
-          className="w-full border-slate-700 bg-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
+          className="w-full border-white/20 bg-transparent text-white/90 hover:bg-brand-navySoft hover:text-white"
           onClick={() => void signOut()}
         >
           <LogOut className="h-3.5 w-3.5" aria-hidden="true" />

@@ -5,7 +5,7 @@ type BadgeVariant = 'neutral' | 'primary' | 'success' | 'warning' | 'error';
 
 const badgeVariants: Record<BadgeVariant, string> = {
   neutral: 'bg-surface-muted text-ink-secondary border-border-subtle',
-  primary: 'bg-blue-50 text-brand-primary border-blue-200',
+  primary: 'bg-brand-primary/10 text-brand-primary border-brand-primary/20',
   success: 'bg-green-50 text-status-success border-green-200',
   warning: 'bg-amber-50 text-status-warning border-amber-200',
   error: 'bg-red-50 text-status-error border-red-200',

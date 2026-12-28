@@ -4,23 +4,38 @@
 
 @layer base {
   :root {
-    --ivote-primary: #1D4ED8;
-    --ivote-navy: #0F172A;
-    --ivote-bg: #F8FAFC;
-    --ivote-surface: #FFFFFF;
-    --ivote-border: #E2E8F0;
-    --ivote-text: #111827;
-    --ivote-text-secondary: #64748B;
+    /* ========================================================================
+       iVote Global Color System (Single Source of Truth)
+       Matches the Home Page palette. Update these RGB tokens to re-theme
+       the entire platform consistently.
+       ======================================================================== */
+    --ivote-primary: 19 61 54;          /* #133D36 — Deep Forest Green */
+    --ivote-primary-hover: 14 47 42;    /* #0E2F2A — Darker Forest */
+    --ivote-navy: 19 61 54;             /* #133D36 — Sidebar & Deep Brand Surface */
+    --ivote-navy-soft: 29 78 70;        /* #1D4E46 — Soft Forest Surface / Hover */
+    --ivote-accent: 217 249 91;         /* #D9F95B — Electric Lime Highlight */
+    --ivote-accent-hover: 203 235 78;   /* #CBEB4E */
+
+    --ivote-bg: 249 251 250;            /* #F9FBFA — Soft Page Background */
+    --ivote-surface: 255 255 255;       /* #FFFFFF — Clean Card Surface */
+    --ivote-muted: 238 243 241;         /* #EEF3F1 — Soft Sage Surface */
+
+    --ivote-border-subtle: 220 229 225; /* #DCE5E1 */
+    --ivote-border-strong: 197 212 206; /* #C5D4CE */
+
+    --ivote-text: 14 23 21;             /* #0E1715 */
+    --ivote-text-secondary: 91 107 103; /* #5B6B67 */
+    --ivote-text-muted: 132 149 144;    /* #849590 */
   }
 
   html {
     font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    color: var(--ivote-text);
-    background-color: var(--ivote-bg);
+    color: rgb(var(--ivote-text));
+    background-color: rgb(var(--ivote-bg));
   }
 
   *:focus-visible {
-    outline: 2px solid #1D4ED8;
+    outline: 2px solid rgb(var(--ivote-primary));
     outline-offset: 2px;
   }
 }
