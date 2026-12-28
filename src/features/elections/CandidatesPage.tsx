@@ -41,11 +41,18 @@ export function CandidatesPage() {
   const [regNo, setRegNo] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [runningMateName, setRunningMateName] = useState('');
+  const [runningMateReg, setRunningMateReg] = useState('');
+  const [runningMatePhoto, setRunningMatePhoto] = useState('');
+  const [uploadingMatePhoto, setUploadingMatePhoto] = useState(false);
   const [manifesto, setManifesto] = useState('');
 
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !institutionId) return;
+  const uploadImageToStorage = async (
+    file: File,
+    onDone: (url: string) => void,
+    setBusy: (b: boolean) => void
+  ) => {
+    if (!institutionId) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       toast.error('Please upload a JPG, PNG, or WebP image.');
       return;
@@ -54,7 +61,7 @@ export function CandidatesPage() {
       toast.error('Image must be smaller than 5 MB.');
       return;
     }
-    setUploadingPhoto(true);
+    setBusy(true);
     try {
       const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
       const path = `${institutionId}/${crypto.randomUUID()}.${ext}`;
@@ -63,13 +70,23 @@ export function CandidatesPage() {
         .upload(path, file, { cacheControl: '3600', upsert: false });
       if (uploadErr) throw uploadErr;
       const { data: pub } = supabase.storage.from('candidate-photos').getPublicUrl(path);
-      setPhotoUrl(pub.publicUrl);
-      toast.success('Candidate photo uploaded');
+      onDone(pub.publicUrl);
+      toast.success('Photo uploaded');
     } catch (err) {
       toast.error((err as Error).message || 'Photo upload failed');
     } finally {
-      setUploadingPhoto(false);
+      setBusy(false);
     }
+  };
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) await uploadImageToStorage(file, setPhotoUrl, setUploadingPhoto);
+  };
+
+  const handleMatePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) await uploadImageToStorage(file, setRunningMatePhoto, setUploadingMatePhoto);
   };
 
   const electionsQuery = useQuery({
@@ -116,16 +133,22 @@ export function CandidatesPage() {
         full_name: fullName.trim(),
         registration_number: regNo.trim() || null,
         photo_url: photoUrl.trim() || null,
+        running_mate_name: runningMateName.trim() || null,
+        running_mate_reg_number: runningMateReg.trim() || null,
+        running_mate_photo_url: runningMatePhoto.trim() || null,
         short_bio: null,
         manifesto: manifesto.trim() || null,
         created_by: user?.id ?? null,
       });
     },
     onSuccess: () => {
-      toast.success('Candidate registered');
+      toast.success('Candidate / ticket registered');
       setFullName('');
       setRegNo('');
       setPhotoUrl('');
+      setRunningMateName('');
+      setRunningMateReg('');
+      setRunningMatePhoto('');
       setManifesto('');
       void queryClient.invalidateQueries({ queryKey: ['institution', institutionId, 'candidates'] });
     },
@@ -264,6 +287,56 @@ export function CandidatesPage() {
                   placeholder="Key campaign pledges"
                 />
               </div>
+
+              {/* Optional Joint Ticket: Running Mate / Vice President */}
+              <div className="rounded-lg border border-border-subtle bg-surface-page p-4 sm:col-span-2 lg:col-span-4">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+                  Running Mate / Vice President (Optional — Pairs Both Leaders on One Ballot Ticket)
+                </p>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="c-mate-name">Running Mate Full Name</Label>
+                    <Input
+                      id="c-mate-name"
+                      value={runningMateName}
+                      onChange={(e) => setRunningMateName(e.target.value)}
+                      placeholder="e.g. Vice President Name"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="c-mate-reg">Running Mate Reg No. (Optional)</Label>
+                    <Input
+                      id="c-mate-reg"
+                      value={runningMateReg}
+                      onChange={(e) => setRunningMateReg(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="c-mate-photo-file">Running Mate Photo (Optional)</Label>
+                    <div className="flex items-center gap-2">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border-subtle bg-white px-3 py-2 text-xs font-medium hover:bg-surface-muted">
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>{uploadingMatePhoto ? 'Uploading...' : 'Upload Photo'}</span>
+                        <input
+                          id="c-mate-photo-file"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="hidden"
+                          disabled={uploadingMatePhoto}
+                          onChange={(e) => void handleMatePhotoUpload(e)}
+                        />
+                      </label>
+                      {runningMatePhoto ? (
+                        <img
+                          src={runningMatePhoto}
+                          alt="Running mate preview"
+                          className="h-9 w-9 rounded border border-border-subtle object-cover"
+                        />
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+              </div>
               <div className="flex justify-end sm:col-span-2 lg:col-span-4">
                 <Button
                   type="submit"
@@ -324,7 +397,12 @@ export function CandidatesPage() {
                   return (
                     <tr key={c.id}>
                       <td className="px-4 py-3.5">
-                        <p className="font-medium text-ink-primary">{c.full_name}</p>
+                        <p className="font-medium text-ink-primary">
+                          {c.full_name}
+                          {c.running_mate_name ? (
+                            <span className="text-brand-primary"> &amp; {c.running_mate_name} (Vice)</span>
+                          ) : null}
+                        </p>
                         <p className="text-xs text-ink-secondary">
                           {c.registration_number ? `${c.registration_number} • ` : ''}
                           {c.manifesto || 'No manifesto added'}

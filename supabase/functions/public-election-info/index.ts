@@ -54,7 +54,9 @@ Deno.serve(async (req: Request) => {
         .order('display_order', { ascending: true }),
       admin
         .from('candidates')
-        .select('id, position_id, full_name, registration_number, photo_url, short_bio, manifesto, ballot_order')
+        .select(
+          'id, position_id, full_name, registration_number, photo_url, short_bio, manifesto, ballot_order, running_mate_name, running_mate_reg_number, running_mate_photo_url'
+        )
         .eq('election_id', election.id)
         .eq('status', 'approved')
         .order('ballot_order', { ascending: true }),

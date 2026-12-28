@@ -143,6 +143,7 @@ export function PublicLayout() {
               <li><Link to="/login" className="hover:text-[#D9F95B]">{t('footer.adminSignIn')}</Link></li>
               <li><Link to="/verify-receipt" className="hover:text-[#D9F95B]">Verify Ballot Receipt</Link></li>
               <li><Link to="/about" className="hover:text-[#D9F95B]">{t('footer.about')}</Link></li>
+              <li><Link to="/terms" className="hover:text-[#D9F95B]">Terms &amp; Conditions</Link></li>
               <li><Link to="/contact" className="hover:text-[#D9F95B]">{t('footer.contactSupport')}</Link></li>
             </ul>
           </div>

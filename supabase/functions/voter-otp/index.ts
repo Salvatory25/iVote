@@ -364,7 +364,7 @@ Deno.serve(async (req: Request) => {
       if (existingClaim) {
         return errorResponse(
           'ALREADY_VOTED',
-          'A ballot credential has already been issued for this registration number in this election.',
+          'You have already voted in this election. Each student can only vote once.',
           409
         );
       }

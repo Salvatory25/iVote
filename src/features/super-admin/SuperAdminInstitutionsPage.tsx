@@ -4,6 +4,7 @@ import {
   Archive,
   Building2,
   CheckCircle2,
+  Pencil,
   Plus,
   RotateCcw,
   Search,
@@ -23,6 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import {
   createInstitutionDirect,
   fetchAllInstitutions,
+  updateInstitutionDetails,
   updateInstitutionStatus,
   type InstitutionRow,
 } from './api';
@@ -50,6 +52,23 @@ export function SuperAdminInstitutionsPage() {
   const [suspendTarget, setSuspendTarget] = useState<InstitutionRow | null>(null);
   const [suspendReason, setSuspendReason] = useState('');
 
+  // Edit institution modal state
+  const [editTarget, setEditTarget] = useState<InstitutionRow | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editCategory, setEditCategory] = useState<InstitutionCategory>('university');
+  const [editEmail, setEditEmail] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editCountry, setEditCountry] = useState('TZ');
+
+  const openEditInstitution = (inst: InstitutionRow) => {
+    setEditTarget(inst);
+    setEditName(inst.name);
+    setEditCategory(inst.category);
+    setEditEmail(inst.official_email);
+    setEditPhone(inst.official_phone ?? '');
+    setEditCountry(inst.country_code || 'TZ');
+  };
+
   // Create form state
   const [name, setName] = useState('');
   const [category, setCategory] = useState<InstitutionCategory>('university');
@@ -74,6 +93,25 @@ export function SuperAdminInstitutionsPage() {
       toast.success(label);
       setSuspendTarget(null);
       setSuspendReason('');
+      void queryClient.invalidateQueries({ queryKey: ['super-admin'] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const editMutation = useMutation({
+    mutationFn: () => {
+      if (!editTarget) throw new Error('No institution selected');
+      return updateInstitutionDetails(editTarget.id, {
+        name: editName.trim(),
+        category: editCategory,
+        official_email: editEmail.trim().toLowerCase(),
+        official_phone: editPhone.trim() || null,
+        country_code: editCountry.trim().toUpperCase() || 'TZ',
+      });
+    },
+    onSuccess: () => {
+      toast.success('Institution details updated');
+      setEditTarget(null);
       void queryClient.invalidateQueries({ queryKey: ['super-admin'] });
     },
     onError: (err: Error) => toast.error(err.message),
@@ -157,6 +195,106 @@ export function SuperAdminInstitutionsPage() {
           Newly registered institutions cannot create elections, import voters, or publish ballots
           until you verify and approve them below.
         </Alert>
+      ) : null}
+
+      {/* Edit Institution Details Modal */}
+      {editTarget ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-inst-dialog-title"
+        >
+          <Card className="w-full max-w-lg">
+            <CardHeader className="flex flex-row items-start justify-between">
+              <div>
+                <CardTitle id="edit-inst-dialog-title">Edit Institution Details</CardTitle>
+                <CardDescription>
+                  Update the name, category, or official contact details for{' '}
+                  <strong>{editTarget.name}</strong>.
+                </CardDescription>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditTarget(null)}
+                className="rounded p-1 text-ink-secondary hover:bg-surface-muted"
+                aria-label="Close edit institution dialog"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </CardHeader>
+            <CardContent>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!editName.trim() || !editEmail.trim()) return;
+                  editMutation.mutate();
+                }}
+                className="grid gap-4 sm:grid-cols-2"
+              >
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="ei-name">Institution Name</Label>
+                  <Input
+                    id="ei-name"
+                    required
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="ei-cat">Category</Label>
+                  <select
+                    id="ei-cat"
+                    value={editCategory}
+                    onChange={(e) => setEditCategory(e.target.value as InstitutionCategory)}
+                    className="flex h-10 w-full rounded-md border border-border-subtle bg-surface-card px-3 py-2 text-sm"
+                  >
+                    {INSTITUTION_CATEGORIES.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="ei-country">Country Code</Label>
+                  <Input
+                    id="ei-country"
+                    maxLength={3}
+                    value={editCountry}
+                    onChange={(e) => setEditCountry(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="ei-email">Official Email</Label>
+                  <Input
+                    id="ei-email"
+                    type="email"
+                    required
+                    value={editEmail}
+                    onChange={(e) => setEditEmail(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="ei-phone">Official Phone</Label>
+                  <Input
+                    id="ei-phone"
+                    value={editPhone}
+                    onChange={(e) => setEditPhone(e.target.value)}
+                  />
+                </div>
+                <div className="flex justify-end gap-2 sm:col-span-2">
+                  <Button type="button" variant="outline" onClick={() => setEditTarget(null)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={editMutation.isPending}>
+                    {editMutation.isPending ? 'Saving...' : 'Save Changes'}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
       ) : null}
 
       {/* Suspend Confirmation Modal */}
@@ -410,6 +548,15 @@ export function SuperAdminInstitutionsPage() {
                     </td>
                     <td className="px-4 py-3.5">
                       <div className="flex flex-wrap justify-end gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => openEditInstitution(inst)}
+                          title="Edit institution name and details"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          Edit
+                        </Button>
                         {inst.status === 'pending' ? (
                           <Button
                             size="sm"

@@ -167,6 +167,24 @@ export async function fetchAllInstitutions(): Promise<InstitutionRow[]> {
   return (data ?? []) as unknown as InstitutionRow[];
 }
 
+export async function updateInstitutionDetails(
+  institutionId: string,
+  updates: {
+    name: string;
+    category: InstitutionCategory;
+    official_email: string;
+    official_phone: string | null;
+    country_code: string;
+  }
+): Promise<void> {
+  assertConfigured();
+  const { error } = await supabase
+    .from('institutions')
+    .update(updates)
+    .eq('id', institutionId);
+  if (error) throw error;
+}
+
 export async function updateInstitutionStatus(params: {
   institutionId: string;
   status: InstitutionStatus;

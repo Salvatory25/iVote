@@ -30,6 +30,7 @@ const HowItWorksPage = lazy(() => import('@/features/public/MarketingPages').the
 const SecurityPage = lazy(() => import('@/features/public/MarketingPages').then((m) => ({ default: m.SecurityPage })));
 const PricingPage = lazy(() => import('@/features/public/MarketingPages').then((m) => ({ default: m.PricingPage })));
 const ContactPage = lazy(() => import('@/features/public/MarketingPages').then((m) => ({ default: m.ContactPage })));
+const TermsPage = lazy(() => import('@/features/public/TermsPage').then((m) => ({ default: m.TermsPage })));
 
 const LoginPage = lazy(() => import('@/features/auth/LoginPage').then((m) => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import('@/features/auth/RegisterPage').then((m) => ({ default: m.RegisterPage })));
@@ -128,6 +129,7 @@ export const router = createBrowserRouter([
       { path: '/security', element: <Lazy><SecurityPage /></Lazy> },
       { path: '/pricing', element: <Lazy><PricingPage /></Lazy> },
       { path: '/contact', element: <Lazy><ContactPage /></Lazy> },
+      { path: '/terms', element: <Lazy><TermsPage /></Lazy> },
     ],
   },
   { path: '/login', element: <Lazy><LoginPage /></Lazy> },

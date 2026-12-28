@@ -16,8 +16,8 @@ import {
   Square,
   Users,
 } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { toast } from 'sonner';
+import { ElectionResultsVisual } from '@/components/charts/ElectionResultsVisual';
 import { PageHeader } from '@/components/navigation/PageHeader';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -436,50 +436,26 @@ export function ElectionWorkspacePage() {
               </Button>
             </div>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-5">
             {(positionsQuery.data ?? []).map((pos) => {
               const rows = resultsQuery.data!.results.filter(
                 (r) => r.position_id === pos.id && !r.is_abstention_row
               );
-              const chartData = rows.map((r) => {
+              const items = rows.map((r) => {
                 const cand = (candidatesQuery.data ?? []).find((c) => c.id === r.candidate_id);
                 return {
+                  id: r.candidate_id ?? pos.id,
                   name: cand?.full_name ?? 'Candidate',
+                  runningMateName: cand?.running_mate_name,
+                  photoUrl: cand?.photo_url,
                   votes: r.vote_count,
                   percentage: r.percentage,
-                  is_winner: r.is_winner,
-                  is_tie: r.is_tie,
+                  isWinner: r.is_winner,
+                  isTie: r.is_tie,
                 };
               });
               return (
-                <div key={pos.id} className="space-y-3 border-t border-border-subtle pt-4 first:border-0 first:pt-0">
-                  <h3 className="text-base font-semibold text-ink-primary">{pos.title}</h3>
-                  <div className="h-48">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={chartData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                        <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                        <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                        <Tooltip />
-                        <Bar dataKey="votes" fill="#133D36" radius={[4, 4, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                  <div className="divide-y divide-border-subtle rounded-md border border-border-subtle text-sm">
-                    {chartData.map((row) => (
-                      <div key={row.name} className="flex items-center justify-between px-4 py-2.5">
-                        <div className="flex items-center gap-2 font-medium">
-                          <span>{row.name}</span>
-                          {row.is_winner ? <Badge variant="success">Winner</Badge> : null}
-                          {row.is_tie ? <Badge variant="warning">Tie — Apply Tie Rule</Badge> : null}
-                        </div>
-                        <span className="font-mono text-xs font-semibold">
-                          {row.votes} votes ({row.percentage}%)
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <ElectionResultsVisual key={pos.id} positionTitle={pos.title} items={items} />
               );
             })}
           </CardContent>

@@ -91,6 +91,7 @@ export function CreateElectionWizardPage() {
   const [candidates, setCandidates] = useState<WizardCandidateDraft[]>([]);
   const [candPosId, setCandPosId] = useState('pos-1');
   const [candName, setCandName] = useState('');
+  const [candMateName, setCandMateName] = useState('');
   const [candReg, setCandReg] = useState('');
   const [candPhoto, setCandPhoto] = useState('');
   const [candBio, setCandBio] = useState('');
@@ -213,6 +214,7 @@ export function CreateElectionWizardPage() {
         tempId: `cand-${Date.now()}`,
         positionTempId: targetPos,
         full_name: candName.trim(),
+        running_mate_name: candMateName.trim() || undefined,
         registration_number: candReg.trim(),
         photo_url: candPhoto.trim(),
         short_bio: candBio.trim(),
@@ -220,6 +222,7 @@ export function CreateElectionWizardPage() {
       },
     ]);
     setCandName('');
+    setCandMateName('');
     setCandReg('');
     setCandPhoto('');
     setCandBio('');
@@ -568,7 +571,15 @@ export function CreateElectionWizardPage() {
                   <Input
                     value={candName}
                     onChange={(e) => setCandName(e.target.value)}
-                    placeholder="e.g. Neema Juma"
+                    placeholder="e.g. Neema Juma (President)"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>Running Mate / Vice President (Optional)</Label>
+                  <Input
+                    value={candMateName}
+                    onChange={(e) => setCandMateName(e.target.value)}
+                    placeholder="e.g. John Mushi (Vice President)"
                   />
                 </div>
                 <div className="space-y-1">
@@ -602,7 +613,10 @@ export function CreateElectionWizardPage() {
                     return (
                       <div key={c.tempId} className="flex items-center justify-between px-4 py-3 text-sm">
                         <div>
-                          <p className="font-medium text-ink-primary">{c.full_name}</p>
+                          <p className="font-medium text-ink-primary">
+                            {c.full_name}
+                            {c.running_mate_name ? ` & ${c.running_mate_name} (Vice)` : ''}
+                          </p>
                           <p className="text-xs text-ink-secondary">
                             {pos?.title ?? 'Position'} {c.registration_number ? `• ${c.registration_number}` : ''}
                           </p>

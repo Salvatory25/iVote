@@ -40,6 +40,9 @@ const registerSchema = z
       .regex(/[A-Z]/, 'Include at least one uppercase letter')
       .regex(/[0-9]/, 'Include at least one number'),
     confirmPassword: z.string(),
+    acceptTerms: z.boolean().refine((v) => v === true, {
+      message: 'You must accept the iVote Terms & Conditions to register',
+    }),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Passwords do not match',
@@ -233,6 +236,22 @@ export function RegisterPage() {
                   ) : null}
                 </div>
               </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="flex items-start gap-2.5 text-xs text-ink-secondary">
+                <input type="checkbox" className="mt-0.5" {...register('acceptTerms')} />
+                <span>
+                  I confirm I am authorized to register this institution and agree to the{' '}
+                  <Link to="/terms" target="_blank" className="font-semibold text-brand-primary underline">
+                    iVote Terms &amp; Conditions
+                  </Link>
+                  .
+                </span>
+              </label>
+              {errors.acceptTerms ? (
+                <p className="text-xs text-status-error">{errors.acceptTerms.message}</p>
+              ) : null}
             </div>
 
             <Button type="submit" className="w-full" disabled={isSubmitting}>

@@ -104,6 +104,9 @@ export interface CandidateRow {
   full_name: string;
   registration_number: string | null;
   photo_url: string | null;
+  running_mate_name: string | null;
+  running_mate_reg_number: string | null;
+  running_mate_photo_url: string | null;
   short_bio: string | null;
   manifesto: string | null;
   ballot_order: number;
@@ -137,6 +140,9 @@ export interface WizardCandidateDraft {
   full_name: string;
   registration_number: string;
   photo_url: string;
+  running_mate_name?: string;
+  running_mate_reg_number?: string;
+  running_mate_photo_url?: string;
   short_bio: string;
   manifesto: string;
 }
@@ -280,6 +286,9 @@ export async function createElectionFromWizard(
           full_name: c.full_name.trim(),
           registration_number: c.registration_number.trim() || null,
           photo_url: c.photo_url.trim() || null,
+          running_mate_name: c.running_mate_name?.trim() || null,
+          running_mate_reg_number: c.running_mate_reg_number?.trim() || null,
+          running_mate_photo_url: c.running_mate_photo_url?.trim() || null,
           short_bio: c.short_bio.trim() || null,
           manifesto: c.manifesto.trim() || null,
           ballot_order: idx + 1,
@@ -398,6 +407,9 @@ export async function createCandidate(input: {
   full_name: string;
   registration_number: string | null;
   photo_url: string | null;
+  running_mate_name?: string | null;
+  running_mate_reg_number?: string | null;
+  running_mate_photo_url?: string | null;
   short_bio: string | null;
   manifesto: string | null;
   created_by: string | null;
