@@ -5,7 +5,6 @@ import {
   Clock,
   KeyRound,
   Lock,
-  ShieldCheck,
   UserCheck,
   Vote,
 } from 'lucide-react';
@@ -17,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
+import { BrandLogo } from '@/components/navigation/BrandLogo';
 import { LanguageSwitcher } from '@/components/navigation/LanguageSwitcher';
 import { ElectionResultsVisual } from '@/components/charts/ElectionResultsVisual';
 import { supabase } from '@/lib/supabase';
@@ -60,6 +60,7 @@ interface PublicElectionData {
     allow_skip_position: boolean;
     allow_ballot_review: boolean;
     institution_name: string;
+    institution_logo_url?: string | null;
     allowed_verification_channels: ('email' | 'sms' | 'institutional_sso')[];
   };
   positions: PublicPosition[];
@@ -357,11 +358,8 @@ export function PublicVotingPage() {
     <div className="min-h-screen bg-[#F7FAF8] text-[#0E1715]">
       <header className="border-b border-[#E5ECE9] bg-white">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4 sm:px-6">
-          <Link to="/" className="inline-flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#133D36] text-[#D9F95B]">
-              <ShieldCheck className="h-4.5 w-4.5" aria-hidden="true" />
-            </span>
-            <span className="text-base font-bold text-[#0E1715]">iVote</span>
+          <Link to="/" className="inline-flex items-center">
+            <BrandLogo size="sm" />
           </Link>
           <div className="flex items-center gap-3">
             <span className="hidden items-center gap-1.5 text-xs font-medium text-[#133D36] sm:inline-flex">
@@ -400,9 +398,18 @@ export function PublicVotingPage() {
             {/* Election Header */}
             <div className="rounded-2xl border border-[#DCE5E1] bg-white p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#133D36]">
-                  {data.election.institution_name}
-                </span>
+                <div className="flex items-center gap-3">
+                  {data.election.institution_logo_url ? (
+                    <img
+                      src={data.election.institution_logo_url}
+                      alt={`${data.election.institution_name} Logo`}
+                      className="h-11 w-11 rounded-lg border border-[#DCE5E1] bg-white object-contain p-1"
+                    />
+                  ) : null}
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#133D36]">
+                    {data.election.institution_name}
+                  </span>
+                </div>
                 <Badge variant={data.election.status === 'open' ? 'success' : 'primary'}>
                   {data.election.status === 'open' ? 'Voting Open' : data.election.status.replace('_', ' ')}
                 </Badge>

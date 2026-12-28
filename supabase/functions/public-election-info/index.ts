@@ -46,7 +46,7 @@ Deno.serve(async (req: Request) => {
       return errorResponse('ELECTION_UNAVAILABLE', 'This election is not publicly available.', 403);
     }
 
-    const [{ data: positions }, { data: candidates }, { data: settings }] = await Promise.all([
+    const [{ data: positions }, { data: candidates }, { data: settings }, { data: instProfile }] = await Promise.all([
       admin
         .from('election_positions')
         .select('id, title, description, display_order, min_selections, max_selections, allow_abstention')
@@ -63,6 +63,11 @@ Deno.serve(async (req: Request) => {
       admin
         .from('institution_settings')
         .select('allowed_verification_channels')
+        .eq('institution_id', election.institution_id)
+        .maybeSingle(),
+      admin
+        .from('institution_profiles')
+        .select('logo_url')
         .eq('institution_id', election.institution_id)
         .maybeSingle(),
     ]);
@@ -94,6 +99,7 @@ Deno.serve(async (req: Request) => {
         allow_skip_position: election.allow_skip_position,
         allow_ballot_review: election.allow_ballot_review,
         institution_name: (election.institutions as unknown as { name?: string } | null)?.name ?? 'Institution',
+        institution_logo_url: instProfile?.logo_url ?? null,
         allowed_verification_channels: settings?.allowed_verification_channels ?? ['email'],
       },
       positions: (positions ?? []).map((p) => ({

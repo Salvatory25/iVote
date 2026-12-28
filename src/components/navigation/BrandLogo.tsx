@@ -1,33 +1,35 @@
-import { ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function BrandLogo({
   inverted = false,
+  size = 'md',
   className,
 }: {
   inverted?: boolean;
+  size?: 'sm' | 'md' | 'lg';
   className?: string;
 }) {
+  const imgHeight =
+    size === 'sm' ? 'h-7' : size === 'lg' ? 'h-12' : 'h-9';
+
   return (
-    <div className={cn('inline-flex items-center gap-2.5', className)}>
-      <div
+    <span
+      className={cn(
+        'inline-flex items-center select-none',
+        inverted && 'rounded-lg bg-white px-2.5 py-1 shadow-sm',
+        className
+      )}
+    >
+      <img
+        src="/ivote-logo.png"
+        alt="iVote Voting System"
         className={cn(
-          'flex h-8 w-8 items-center justify-center rounded-md',
-          inverted ? 'bg-brand-primary text-white' : 'bg-brand-navy text-white'
+          imgHeight,
+          'w-auto object-contain',
+          !inverted && 'mix-blend-multiply'
         )}
-      >
-        <ShieldCheck className="h-4.5 w-4.5" aria-hidden="true" />
-      </div>
-      <div className="flex flex-col leading-none">
-        <span
-          className={cn(
-            'text-base font-bold tracking-tight',
-            inverted ? 'text-white' : 'text-brand-navy'
-          )}
-        >
-          iVote
-        </span>
-      </div>
-    </div>
+      />
+      <span className="sr-only">iVote</span>
+    </span>
   );
 }

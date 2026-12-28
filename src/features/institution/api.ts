@@ -267,6 +267,49 @@ export async function saveInstitutionProfile(
   if (profErr) throw profErr;
 }
 
+export async function uploadInstitutionLogo(
+  institutionId: string,
+  file: File
+): Promise<string> {
+  assertConfigured();
+  if (!file.type.startsWith('image/')) {
+    throw new Error('Please choose an image file (PNG, JPG, WebP, or SVG).');
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error('Logo file must be 5 MB or smaller.');
+  }
+
+  const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const path = `${institutionId}/logo-${Date.now()}.${ext || 'png'}`;
+
+  const { error: uploadErr } = await supabase.storage
+    .from('institution-assets')
+    .upload(path, file, { upsert: true, contentType: file.type });
+  if (uploadErr) throw uploadErr;
+
+  const { data: pub } = supabase.storage.from('institution-assets').getPublicUrl(path);
+  const logoUrl = pub.publicUrl;
+
+  const { error: profErr } = await supabase.from('institution_profiles').upsert(
+    {
+      institution_id: institutionId,
+      logo_url: logoUrl,
+    },
+    { onConflict: 'institution_id' }
+  );
+  if (profErr) throw profErr;
+
+  return logoUrl;
+}
+
+export async function removeInstitutionLogo(institutionId: string): Promise<void> {
+  assertConfigured();
+  const { error } = await supabase
+    .from('institution_profiles')
+    .upsert({ institution_id: institutionId, logo_url: null }, { onConflict: 'institution_id' });
+  if (error) throw error;
+}
+
 export async function fetchInstitutionSettings(
   institutionId: string
 ): Promise<InstitutionSettingsRow | null> {

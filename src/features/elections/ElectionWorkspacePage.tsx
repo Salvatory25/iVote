@@ -27,7 +27,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/lib/supabase';
 import { extractEdgeFunctionError } from '@/lib/edgeErrors';
-import { fetchEligibleVoters } from '@/features/institution/api';
+import { fetchEligibleVoters, fetchInstitutionProfile } from '@/features/institution/api';
 import {
   fetchElectionById,
   fetchElectionTurnout,
@@ -73,6 +73,12 @@ export function ElectionWorkspacePage() {
   const votersQuery = useQuery({
     queryKey: ['institution', institutionId, 'voters'],
     queryFn: () => fetchEligibleVoters(institutionId!),
+    enabled: Boolean(institutionId),
+  });
+
+  const profileQuery = useQuery({
+    queryKey: ['institution', institutionId, 'profile'],
+    queryFn: () => fetchInstitutionProfile(institutionId!),
     enabled: Boolean(institutionId),
   });
 
@@ -183,9 +189,14 @@ export function ElectionWorkspacePage() {
         const rowsHtml = posRows
           .map((r) => {
             const c = candidates.find((item) => item.id === r.candidate_id);
+            const displayName = c
+              ? c.running_mate_name
+                ? `${c.full_name} & ${c.running_mate_name}`
+                : c.full_name
+              : 'Candidate';
             const outcome = r.is_winner ? 'WINNER' : r.is_tie ? 'TIE' : '—';
             return `<tr>
-              <td style="padding:8px;border:1px solid #CBD5E1;">${c?.full_name ?? 'Candidate'}</td>
+              <td style="padding:8px;border:1px solid #CBD5E1;">${displayName}</td>
               <td style="padding:8px;border:1px solid #CBD5E1;text-align:right;font-family:monospace;">${r.vote_count}</td>
               <td style="padding:8px;border:1px solid #CBD5E1;text-align:right;font-family:monospace;">${r.percentage}%</td>
               <td style="padding:8px;border:1px solid #CBD5E1;font-weight:600;">${outcome}</td>
@@ -212,25 +223,37 @@ export function ElectionWorkspacePage() {
       toast.error('Allow pop-ups to print the official PDF certificate.');
       return;
     }
+    const instLogoUrl = profileQuery.data?.profile?.logo_url ?? null;
+    const ivoteLogoUrl = `${window.location.origin}/ivote-logo.png`;
+    const instLogoHtml = instLogoUrl
+      ? `<img src="${instLogoUrl}" alt="Institution Logo" style="height:68px;width:68px;object-fit:contain;border:1px solid #E2E8F0;border-radius:10px;padding:4px;background:#FFFFFF;" />`
+      : '';
+
     win.document.write(`<!doctype html>
       <html>
         <head><title>Official Election Results — ${election.reference_code}</title></head>
         <body style="font-family:Inter,Arial,sans-serif;color:#111827;padding:36px;max-width:820px;margin:0 auto;">
-          <div style="border-bottom:2px solid #133D36;padding-bottom:14px;margin-bottom:20px;">
-            <p style="margin:0;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#133D36;font-weight:700;">
-              ${activeMembership?.institution.name ?? 'Institution'} — Official Certified Election Results
-            </p>
-            <h1 style="margin:6px 0 4px;font-size:24px;">${election.title}</h1>
-            <p style="margin:0;font-size:13px;color:#475569;">
-              Reference: <strong>${election.reference_code}</strong> &bull;
-              Ballots Verified: <strong>${tally?.total_ballots_accepted ?? 0}</strong> &bull;
-              Hash Chain Integrity: <strong>${tally?.hash_chain_valid ? 'VERIFIED VALID' : 'CHECK REQUIRED'}</strong>
-            </p>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:2px solid #133D36;padding-bottom:16px;margin-bottom:20px;">
+            <div style="display:flex;align-items:center;gap:14px;">
+              ${instLogoHtml}
+              <div>
+                <p style="margin:0;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#133D36;font-weight:700;">
+                  ${profileQuery.data?.institution.name ?? activeMembership?.institution.name ?? 'Institution'} — Official Certified Election Results
+                </p>
+                <h1 style="margin:6px 0 4px;font-size:24px;">${election.title}</h1>
+                <p style="margin:0;font-size:13px;color:#475569;">
+                  Reference: <strong>${election.reference_code}</strong> &bull;
+                  Ballots Verified: <strong>${tally?.total_ballots_accepted ?? 0}</strong> &bull;
+                  Integrity: <strong>${tally?.hash_chain_valid ? 'VERIFIED VALID' : 'CHECK REQUIRED'}</strong>
+                </p>
+              </div>
+            </div>
+            <img src="${ivoteLogoUrl}" alt="iVote" style="height:36px;object-fit:contain;" />
           </div>
           ${sectionsHtml}
           <div style="margin-top:28px;padding:12px;background:#F8FAFC;border:1px solid #CBD5E1;font-size:11px;color:#475569;">
             <strong>Verification Digest:</strong> <code>${tally?.tally_digest ?? '—'}</code><br/>
-            Generated on ${new Date().toLocaleString()} via iVote Platform.
+            Generated on ${new Date().toLocaleString()} via iVote Voting System.
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:48px;font-size:12px;">
             <div style="border-top:1px solid #334155;padding-top:8px;">Electoral Commission Chairperson (Signature &amp; Date)</div>

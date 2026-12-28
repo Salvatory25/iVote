@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
+import { InstitutionLogoUploader } from '@/components/institution/InstitutionLogoUploader';
 import { useAuth } from '@/hooks/useAuth';
 import { fetchInstitutionProfile, saveInstitutionProfile } from './api';
 import { INSTITUTION_CATEGORIES, type InstitutionCategory } from '@/types/domain';
@@ -203,9 +204,16 @@ export function InstitutionProfilePage() {
             <CardHeader>
               <CardTitle>Branding &amp; Regional Defaults</CardTitle>
             </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-3">
+            <CardContent className="space-y-5">
+              <InstitutionLogoUploader
+                institutionId={institutionId}
+                institutionName={name || activeMembership?.institution.name}
+                onLogoChange={(url) => setLogoUrl(url ?? '')}
+              />
+
+              <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="prof-logo">Institution Logo URL</Label>
+                <Label htmlFor="prof-logo">Institution Logo URL (auto-filled on upload)</Label>
                 <Input
                   id="prof-logo"
                   type="url"
@@ -254,6 +262,7 @@ export function InstitutionProfilePage() {
                   <option value="en">English (en)</option>
                   <option value="sw">Kiswahili (sw)</option>
                 </select>
+              </div>
               </div>
             </CardContent>
           </Card>

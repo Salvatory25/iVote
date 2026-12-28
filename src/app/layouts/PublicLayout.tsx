@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Menu, ShieldCheck, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
+import { BrandLogo } from '@/components/navigation/BrandLogo';
 import { LanguageSwitcher } from '@/components/navigation/LanguageSwitcher';
 import { useI18n } from '@/lib/i18n';
 
@@ -21,11 +22,8 @@ export function PublicLayout() {
     <div className="flex min-h-screen flex-col bg-[#F9FBFA] text-[#0E1715]">
       <header className="sticky top-0 z-40 border-b border-[#E5ECE9] bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link to="/" aria-label="iVote Home" className="inline-flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#133D36] text-[#D9F95B]">
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span className="text-lg font-bold tracking-tight text-[#0E1715]">iVote</span>
+          <Link to="/" aria-label="iVote Home" className="inline-flex items-center">
+            <BrandLogo size="md" />
           </Link>
 
           <nav className="hidden items-center gap-7 md:flex" aria-label="Primary">
@@ -113,12 +111,7 @@ export function PublicLayout() {
       <footer className="border-t border-[#1D4E46] bg-[#133D36] text-[#C8D8D4]">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-4 lg:px-8">
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#D9F95B] text-[#133D36]">
-                <ShieldCheck className="h-4.5 w-4.5" aria-hidden="true" />
-              </span>
-              <span className="text-base font-bold tracking-tight text-white">iVote</span>
-            </div>
+            <BrandLogo inverted size="sm" />
             <p className="text-sm leading-relaxed text-[#A8BEB9]">
               {t('brand.tagline')} {t('footer.desc')}
             </p>
