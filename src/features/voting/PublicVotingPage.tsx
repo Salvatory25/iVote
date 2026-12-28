@@ -447,28 +447,38 @@ export function PublicVotingPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label>Verification Channel</Label>
-                      <div className="flex gap-3">
-                        <label className="flex cursor-pointer items-center gap-2 rounded-md border border-border-subtle px-3 py-2 text-sm">
+                      <Label>Choose How to Receive Your 6-Digit Code</Label>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <label
+                          className={`flex cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                            channel === 'email'
+                              ? 'border-[#133D36] bg-[#EEF3F1] text-[#133D36]'
+                              : 'border-border-subtle bg-white text-ink-primary'
+                          }`}
+                        >
                           <input
                             type="radio"
                             name="channel"
                             checked={channel === 'email'}
                             onChange={() => setChannel('email')}
                           />
-                          Email OTP
+                          <span>Email Address (OTP)</span>
                         </label>
-                        {data.election.allowed_verification_channels.includes('sms') ? (
-                          <label className="flex cursor-pointer items-center gap-2 rounded-md border border-border-subtle px-3 py-2 text-sm">
-                            <input
-                              type="radio"
-                              name="channel"
-                              checked={channel === 'sms'}
-                              onChange={() => setChannel('sms')}
-                            />
-                            SMS OTP
-                          </label>
-                        ) : null}
+                        <label
+                          className={`flex cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                            channel === 'sms'
+                              ? 'border-[#133D36] bg-[#EEF3F1] text-[#133D36]'
+                              : 'border-border-subtle bg-white text-ink-primary'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="channel"
+                            checked={channel === 'sms'}
+                            onChange={() => setChannel('sms')}
+                          />
+                          <span>Phone Number (SMS OTP)</span>
+                        </label>
                       </div>
                     </div>
 

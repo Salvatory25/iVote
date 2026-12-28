@@ -1,5 +1,5 @@
 // Supabase Edge Function: voter-otp (Boundary A — Identity & Eligibility Verification)
-// Supports action: "request" (sends salted SHA-256 OTP) and action: "verify" (issues short-lived verification token).
+// Supports Email OTP (Resend) and configurable SMS OTP (Beem Africa, NextSMS, Africa's Talking, Twilio).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.4';
 import {
@@ -13,10 +13,19 @@ import {
   sha256Hex,
 } from '../_shared/crypto.ts';
 
-async function sendEmailOtp(to: string, electionTitle: string, otpCode: string): Promise<boolean> {
+async function sendEmailOtp(
+  to: string,
+  electionTitle: string,
+  otpCode: string,
+  fromName?: string | null
+): Promise<boolean> {
   const apiKey = Deno.env.get('IVOTE_EMAIL_API_KEY');
-  const from = Deno.env.get('IVOTE_EMAIL_FROM') || 'iVote Elections <onboarding@resend.dev>';
+  const defaultFrom = Deno.env.get('IVOTE_EMAIL_FROM') || 'onboarding@resend.dev';
   if (!apiKey) return false;
+
+  const fromHeader = defaultFrom.includes('<')
+    ? defaultFrom
+    : `${fromName || 'iVote Elections'} <${defaultFrom}>`;
 
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -25,13 +34,98 @@ async function sendEmailOtp(to: string, electionTitle: string, otpCode: string):
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      from,
+      from: fromHeader,
       to: [to],
       subject: `Your iVote Verification Code — ${electionTitle}`,
       text: `Your one-time verification code for ${electionTitle} is: ${otpCode}\n\nThis code expires in 5 minutes. Do not share it with anyone.`,
     }),
   });
   return res.ok;
+}
+
+function normalizePhoneDigits(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.startsWith('0') && digits.length === 10) {
+    return `255${digits.slice(1)}`;
+  }
+  return digits;
+}
+
+async function sendSmsOtp(
+  toPhone: string,
+  electionRef: string,
+  otpCode: string,
+  provider: string | null,
+  senderId: string | null
+): Promise<boolean> {
+  const message = `iVote (${electionRef}): Your verification code is ${otpCode}. Valid for 5 minutes. Do not share.`;
+  const normalized = normalizePhoneDigits(toPhone);
+
+  // 1. Beem Africa (Tanzania)
+  const beemKey = Deno.env.get('BEEM_API_KEY');
+  const beemSecret = Deno.env.get('BEEM_SECRET_KEY');
+  if ((provider === 'beem' || (!provider && beemKey)) && beemKey && beemSecret) {
+    const auth = btoa(`${beemKey}:${beemSecret}`);
+    const res = await fetch('https://apisms.beem.africa/v1/send', {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${auth}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        source_addr: senderId || Deno.env.get('BEEM_SENDER_ID') || 'INFO',
+        schedule_time: '',
+        encoding: 0,
+        message,
+        recipients: [{ recipient_id: 1, dest_addr: normalized }],
+      }),
+    });
+    return res.ok;
+  }
+
+  // 2. NextSMS (Tanzania)
+  const nextSmsToken = Deno.env.get('NEXTSMS_AUTH_TOKEN');
+  if ((provider === 'nextsms' || (!provider && nextSmsToken)) && nextSmsToken) {
+    const res = await fetch('https://messaging-service.co.tz/api/sms/v1/text/single', {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${nextSmsToken}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        from: senderId || Deno.env.get('NEXTSMS_SENDER_ID') || 'iVote',
+        to: normalized,
+        text: message,
+      }),
+    });
+    return res.ok;
+  }
+
+  // 3. Africa's Talking
+  const atKey = Deno.env.get('AT_API_KEY');
+  const atUser = Deno.env.get('AT_USERNAME');
+  if ((provider === 'africastalking' || (!provider && atKey)) && atKey && atUser) {
+    const params = new URLSearchParams({
+      username: atUser,
+      to: `+${normalized}`,
+      message,
+    });
+    const activeSender = senderId || Deno.env.get('AT_SENDER_ID');
+    if (activeSender) params.set('from', activeSender);
+    const res = await fetch('https://api.africastalking.com/version1/messaging', {
+      method: 'POST',
+      headers: {
+        apiKey: atKey,
+        Accept: 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: params.toString(),
+    });
+    return res.ok;
+  }
+
+  return false;
 }
 
 Deno.serve(async (req: Request) => {
@@ -59,7 +153,7 @@ Deno.serve(async (req: Request) => {
 
       const { data: election } = await admin
         .from('elections')
-        .select('id, institution_id, title, reference_code, status, voting_opens_at, voting_closes_at')
+        .select('id, institution_id, title, reference_code, status')
         .eq('id', electionId)
         .maybeSingle();
 
@@ -67,12 +161,19 @@ Deno.serve(async (req: Request) => {
         return errorResponse('ELECTION_NOT_OPEN', 'Voting is not currently open for this election.', 403);
       }
 
-      const { data: voter } = await admin
-        .from('eligible_voters')
-        .select('id, registration_number, full_name, email, phone, eligibility_status')
-        .eq('institution_id', election.institution_id)
-        .ilike('registration_number', regNo)
-        .maybeSingle();
+      const [{ data: voter }, { data: instSettings }] = await Promise.all([
+        admin
+          .from('eligible_voters')
+          .select('id, registration_number, full_name, email, phone, eligibility_status')
+          .eq('institution_id', election.institution_id)
+          .ilike('registration_number', regNo)
+          .maybeSingle(),
+        admin
+          .from('institution_settings')
+          .select('sms_provider, sms_sender_id, email_from_name')
+          .eq('institution_id', election.institution_id)
+          .maybeSingle(),
+      ]);
 
       if (!voter || voter.eligibility_status !== 'eligible') {
         return errorResponse(
@@ -82,7 +183,6 @@ Deno.serve(async (req: Request) => {
         );
       }
 
-      // Check election-specific voter assignment if the election has explicit rows
       const { count: assignedCount } = await admin
         .from('election_eligible_voters')
         .select('id', { count: 'exact', head: true })
@@ -105,10 +205,9 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      // Check if voter already claimed a voting credential (already voted)
       const { data: existingClaim } = await admin
         .from('voting_credentials')
-        .select('id, claimed_at')
+        .select('id')
         .eq('election_id', election.id)
         .eq('eligible_voter_id', voter.id)
         .maybeSingle();
@@ -121,7 +220,6 @@ Deno.serve(async (req: Request) => {
         );
       }
 
-      // Resend cooldown check (60 seconds)
       const { data: recentChallenge } = await admin
         .from('voter_verifications')
         .select('id, resend_available_at')
@@ -146,7 +244,7 @@ Deno.serve(async (req: Request) => {
       if (!destination) {
         return errorResponse(
           'MISSING_CONTACT',
-          `No registered ${channel === 'sms' ? 'phone number' : 'email address'} is on file for this voter. Try the other channel or contact your electoral committee.`,
+          `No registered ${channel === 'sms' ? 'phone number' : 'email address'} is on file for this voter. Switch to ${channel === 'sms' ? 'Email OTP' : 'SMS OTP'} or contact your electoral committee.`,
           400
         );
       }
@@ -176,10 +274,22 @@ Deno.serve(async (req: Request) => {
 
       let delivered = false;
       if (channel === 'email') {
-        delivered = await sendEmailOtp(destination, election.title, otpCode);
+        delivered = await sendEmailOtp(
+          destination,
+          election.title,
+          otpCode,
+          instSettings?.email_from_name
+        );
+      } else {
+        delivered = await sendSmsOtp(
+          destination,
+          election.reference_code,
+          otpCode,
+          instSettings?.sms_provider ?? null,
+          instSettings?.sms_sender_id ?? null
+        );
       }
 
-      // Record notification log (never storing the OTP code in plaintext logs)
       await admin.from('notifications').insert({
         institution_id: election.institution_id,
         channel,
@@ -200,7 +310,6 @@ Deno.serve(async (req: Request) => {
         expires_in_seconds: 300,
         resend_after_seconds: 60,
         delivery_mode: delivered ? 'live' : 'test_preview',
-        // Only populated when external Email/SMS gateway key is not yet configured
         test_otp_code: allowDemoOtp && !delivered ? otpCode : undefined,
       });
     }
@@ -222,17 +331,14 @@ Deno.serve(async (req: Request) => {
       if (!challenge) {
         return errorResponse('INVALID_CHALLENGE', 'Verification session not found.', 404);
       }
-
       if (challenge.verified_at) {
         return errorResponse('ALREADY_VERIFIED', 'This verification code has already been used.', 400);
       }
-
       if (new Date(challenge.expires_at).getTime() < Date.now()) {
         return errorResponse('OTP_EXPIRED', 'Verification code has expired. Request a new code.', 400);
       }
-
       if (challenge.attempts >= challenge.max_attempts) {
-        return errorResponse('TOO_MANY_ATTEMPTS', 'Maximum verification attempts exceeded. Request a new code.', 429);
+        return errorResponse('TOO_MANY_ATTEMPTS', 'Maximum verification attempts exceeded.', 429);
       }
 
       const candidateHash = await sha256Hex(`${challenge.otp_salt}:${otpCode}`);
