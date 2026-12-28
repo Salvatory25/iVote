@@ -56,34 +56,45 @@ async function sendSmsOtp(
   electionRef: string,
   otpCode: string,
   provider: string | null,
-  senderId: string | null
-): Promise<boolean> {
+  senderId: string | null,
+  idempotencyKey?: string
+): Promise<{ ok: boolean; errorMessage?: string }> {
   const message = `iVote (${electionRef}): Your verification code is ${otpCode}. Valid for 5 minutes. Do not share.`;
   const normalized = normalizePhoneDigits(toPhone);
+  const e164Phone = `+${normalized}`;
 
-  // 0. SwalaSMS (Tanzania — primary when SWALASMS_API_KEY is configured)
+  // 0. SwalaSMS (Official API: POST https://api.swalasms.com/v1/sms/messages)
   const swalaKey = Deno.env.get('SWALASMS_API_KEY');
   if (
     (provider === 'swalasms' || provider === 'none' || !provider || provider === 'custom_webhook') &&
     swalaKey
   ) {
-    const res = await fetch('https://swalasms.com/api/v1/messages', {
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${swalaKey}`,
+      'Content-Type': 'application/json',
+    };
+    if (idempotencyKey) {
+      headers['Idempotency-Key'] = idempotencyKey;
+    }
+
+    const res = await fetch('https://api.swalasms.com/v1/sms/messages', {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${swalaKey}`,
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify({
-        recipient: normalized,
         sender_id: senderId || Deno.env.get('SWALASMS_SENDER_ID') || 'MacTech',
-        body: message,
+        recipient: e164Phone,
+        message,
       }),
     });
+
     if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      console.error('SwalaSMS error:', res.status, errText);
+      const errBody = await res.json().catch(() => null);
+      const errMsg =
+        (errBody as { message?: string } | null)?.message || `SwalaSMS HTTP ${res.status}`;
+      console.error('SwalaSMS error:', res.status, errMsg);
+      return { ok: false, errorMessage: errMsg };
     }
-    return res.ok;
+    return { ok: true };
   }
 
   // 1. Beem Africa (Tanzania)
@@ -105,7 +116,7 @@ async function sendSmsOtp(
         recipients: [{ recipient_id: 1, dest_addr: normalized }],
       }),
     });
-    return res.ok;
+    return { ok: res.ok };
   }
 
   // 2. NextSMS (Tanzania)
@@ -124,7 +135,7 @@ async function sendSmsOtp(
         text: message,
       }),
     });
-    return res.ok;
+    return { ok: res.ok };
   }
 
   // 3. Africa's Talking
@@ -133,7 +144,7 @@ async function sendSmsOtp(
   if ((provider === 'africastalking' || (!provider && atKey)) && atKey && atUser) {
     const params = new URLSearchParams({
       username: atUser,
-      to: `+${normalized}`,
+      to: e164Phone,
       message,
     });
     const activeSender = senderId || Deno.env.get('AT_SENDER_ID');
@@ -147,10 +158,10 @@ async function sendSmsOtp(
       },
       body: params.toString(),
     });
-    return res.ok;
+    return { ok: res.ok };
   }
 
-  return false;
+  return { ok: false, errorMessage: 'No SMS provider configured' };
 }
 
 Deno.serve(async (req: Request) => {
@@ -298,6 +309,7 @@ Deno.serve(async (req: Request) => {
       if (chErr || !challenge) throw chErr ?? new Error('Could not create verification challenge');
 
       let delivered = false;
+      let deliveryError: string | undefined;
       if (channel === 'email') {
         delivered = await sendEmailOtp(
           destination,
@@ -306,13 +318,16 @@ Deno.serve(async (req: Request) => {
           instSettings?.email_from_name
         );
       } else {
-        delivered = await sendSmsOtp(
+        const smsRes = await sendSmsOtp(
           destination,
           election.reference_code,
           otpCode,
           instSettings?.sms_provider ?? null,
-          instSettings?.sms_sender_id ?? null
+          instSettings?.sms_sender_id ?? null,
+          challenge.id
         );
+        delivered = smsRes.ok;
+        deliveryError = smsRes.errorMessage;
       }
 
       await admin.from('notifications').insert({
@@ -321,7 +336,8 @@ Deno.serve(async (req: Request) => {
         recipient: channel === 'sms' ? maskPhone(destination) : maskEmail(destination),
         subject: `OTP Verification — ${election.reference_code}`,
         body: 'One-time verification code dispatched.',
-        status: delivered ? 'sent' : 'queued',
+        status: delivered ? 'sent' : 'failed',
+        error_message: deliveryError ?? null,
         sent_at: delivered ? new Date().toISOString() : null,
       });
 
@@ -335,6 +351,7 @@ Deno.serve(async (req: Request) => {
         expires_in_seconds: 300,
         resend_after_seconds: 60,
         delivery_mode: delivered ? 'live' : 'test_preview',
+        delivery_error: !delivered ? deliveryError : undefined,
         test_otp_code: allowDemoOtp && !delivered ? otpCode : undefined,
       });
     }
