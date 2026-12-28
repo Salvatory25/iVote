@@ -55,6 +55,11 @@ import { CreateElectionWizardPage } from '@/features/elections/CreateElectionWiz
 import { ElectionWorkspacePage } from '@/features/elections/ElectionWorkspacePage';
 import { PositionsPage } from '@/features/elections/PositionsPage';
 import { CandidatesPage } from '@/features/elections/CandidatesPage';
+import { PublicVotingPage } from '@/features/voting/PublicVotingPage';
+import {
+  AuditorOverviewPage,
+  VoterPortalElectionsPage,
+} from '@/features/voting/VoterAndAuditorPages';
 
 const superAdminNav: SidebarNavItem[] = [
   { to: '/super-admin/dashboard', label: 'Platform Overview', icon: LayoutDashboard },
@@ -111,6 +116,8 @@ export const router = createBrowserRouter([
   { path: '/register', element: <RegisterPage /> },
   { path: '/forgot-password', element: <ForgotPasswordPage /> },
   { path: '/verify-email', element: <VerifyEmailPage /> },
+  { path: '/vote/:electionRef', element: <PublicVotingPage /> },
+  { path: '/results/:electionRef', element: <PublicVotingPage /> },
 
   // Super Admin Portal
   {
@@ -170,86 +177,23 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <Navigate to="/voter/dashboard" replace /> },
-      {
-        path: 'dashboard',
-        element: (
-          <PortalModuleShell
-            title="Voter Dashboard"
-            description="View active, upcoming, and completed elections assigned to you."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
-      {
-        path: 'elections',
-        element: (
-          <PortalModuleShell
-            title="My Elections"
-            description="Eligible elections and participation status."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
-      {
-        path: 'elections/:id',
-        element: (
-          <PortalModuleShell
-            title="Election Details"
-            description="Review rules, voting schedule, and candidate manifestos."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
-      {
-        path: 'elections/:id/verify',
-        element: (
-          <PortalModuleShell
-            title="Voter Identity Verification"
-            description="Complete OTP verification to obtain your single-use blind voting credential."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
-      {
-        path: 'elections/:id/ballot',
-        element: (
-          <PortalModuleShell
-            title="Secret Ballot"
-            description="Cast your ballot securely. Selections are never stored in local storage."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
-      {
-        path: 'elections/:id/confirmation',
-        element: (
-          <PortalModuleShell
-            title="Vote Confirmation"
-            description="Your vote receipt without revealing ballot choices."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
+      { path: 'dashboard', element: <VoterPortalElectionsPage /> },
+      { path: 'elections', element: <VoterPortalElectionsPage /> },
+      { path: 'elections/:electionRef', element: <PublicVotingPage /> },
+      { path: 'elections/:electionRef/verify', element: <PublicVotingPage /> },
+      { path: 'elections/:electionRef/ballot', element: <PublicVotingPage /> },
+      { path: 'elections/:electionRef/confirmation', element: <PublicVotingPage /> },
       {
         path: 'profile',
         element: (
           <PortalModuleShell
             title="Voter Profile"
             description="View your institutional registration details."
-            phaseLabel="In Progress"
+            phaseLabel="Active"
           />
         ),
       },
-      {
-        path: 'notifications',
-        element: (
-          <PortalModuleShell
-            title="Voter Notifications"
-            description="Election notices, reminders, and published result alerts."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
+      { path: 'notifications', element: <InstitutionNotificationsPage /> },
     ],
   },
 
@@ -263,46 +207,10 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <Navigate to="/auditor/dashboard" replace /> },
-      {
-        path: 'dashboard',
-        element: (
-          <PortalModuleShell
-            title="Auditor Overview"
-            description="Read-only transparency access to authorized elections and verification trails."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
-      {
-        path: 'elections',
-        element: (
-          <PortalModuleShell
-            title="Audited Elections"
-            description="Inspect election rules, schedules, and aggregate turnout."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
-      {
-        path: 'audit',
-        element: (
-          <PortalModuleShell
-            title="Audit Trail"
-            description="Search and verify hash-chained administrative audit logs."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
-      {
-        path: 'reports',
-        element: (
-          <PortalModuleShell
-            title="Official Reports"
-            description="Access published election result summaries and integrity reports."
-            phaseLabel="In Progress"
-          />
-        ),
-      },
+      { path: 'dashboard', element: <AuditorOverviewPage /> },
+      { path: 'elections', element: <AuditorOverviewPage /> },
+      { path: 'audit', element: <InstitutionAuditPage /> },
+      { path: 'reports', element: <InstitutionReportsPage /> },
     ],
   },
 

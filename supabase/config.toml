@@ -21,5 +21,14 @@ enable_signup = true
 enabled = true
 enable_confirmations = true
 
+[functions.public-election-info]
+verify_jwt = false
+
+[functions.voter-otp]
+verify_jwt = false
+
+[functions.issue-voting-credential]
+verify_jwt = false
+
 [functions.submit-ballot]
 verify_jwt = false
