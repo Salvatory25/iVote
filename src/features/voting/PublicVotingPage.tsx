@@ -89,9 +89,9 @@ export function PublicVotingPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [data, setData] = useState<PublicElectionData | null>(null);
 
-  // Step 1: Identify
+  // Step 1: Identify (default to SMS OTP since SMS has zero spam folder; students can switch to Email)
   const [regNumber, setRegNumber] = useState('');
-  const [channel, setChannel] = useState<'email' | 'sms'>('email');
+  const [channel, setChannel] = useState<'email' | 'sms'>('sms');
   const [requestingOtp, setRequestingOtp] = useState(false);
 
   // Step 2: OTP
@@ -131,8 +131,8 @@ export function PublicVotingPage() {
         }
         setData(fnData as PublicElectionData);
         const channels = (fnData as PublicElectionData).election.allowed_verification_channels;
-        if (channels.includes('email')) setChannel('email');
-        else if (channels.includes('sms')) setChannel('sms');
+        if (channels.includes('sms')) setChannel('sms');
+        else if (channels.includes('email')) setChannel('email');
         setStage('identify');
       } catch (err) {
         if (!active) return;
@@ -564,6 +564,9 @@ export function PublicVotingPage() {
                   <CardDescription>
                     Welcome{voterName ? `, ${voterName}` : ''}. Enter the 6-digit code sent to{' '}
                     <strong>{maskedDest}</strong>.
+                    {channel === 'email'
+                      ? ' If you do not see it in your Primary Inbox, check Spam/Junk or switch to SMS.'
+                      : ''}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">

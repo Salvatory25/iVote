@@ -88,44 +88,16 @@ async function sendEmailOtp(params: {
   otpCode: string;
   fromName?: string | null;
 }): Promise<{ ok: boolean; errorMessage?: string }> {
-  const subject = `Your iVote Verification Code (${params.otpCode}) — ${params.electionTitle}`;
+  // Clean transactional subject (avoiding digits/ALL-CAPS spam triggers)
+  const subject = `${params.electionTitle} — Verification Code`;
   const text = `Hello ${params.voterName},\n\nYour one-time verification code for ${params.electionTitle} (${params.electionRef}) is: ${params.otpCode}\n\nThis code expires in 5 minutes. Do not share it with anyone.\n\niVote — Verify the voter, protect the vote.`;
   const html = buildOtpEmailHtml(params);
-  const displayFromName = params.fromName || `${params.institutionName} via iVote`;
+  const displayFromName = params.fromName || `${params.institutionName} Elections`;
 
-  // 1. Gmail SMTP (e.g. ivotesystemtz@gmail.com + Google App Password)
-  const gmailUser = Deno.env.get('GMAIL_USER');
-  const gmailPass = Deno.env.get('GMAIL_APP_PASSWORD');
-  if (gmailUser && gmailPass) {
-    try {
-      const transporter = nodemailer.createTransport({
-        host: 'smtp.gmail.com',
-        port: 465,
-        secure: true,
-        auth: {
-          user: gmailUser,
-          pass: gmailPass.replace(/\s+/g, ''),
-        },
-      });
-      await transporter.sendMail({
-        from: `"${displayFromName}" <${gmailUser}>`,
-        to: params.to,
-        subject,
-        text,
-        html,
-      });
-      return { ok: true };
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Gmail SMTP delivery failed';
-      console.error('Gmail SMTP error:', msg);
-      return { ok: false, errorMessage: msg };
-    }
-  }
-
-  // 2. Resend API (optional custom domain provider)
+  // 1. Resend API (preferred for Primary Inbox when a verified custom domain is configured)
   const apiKey = Deno.env.get('IVOTE_EMAIL_API_KEY');
-  const defaultFrom = Deno.env.get('IVOTE_EMAIL_FROM') || 'onboarding@resend.dev';
-  if (apiKey) {
+  const defaultFrom = Deno.env.get('IVOTE_EMAIL_FROM');
+  if (apiKey && defaultFrom) {
     const fromHeader = defaultFrom.includes('<')
       ? defaultFrom
       : `${displayFromName} <${defaultFrom}>`;
@@ -149,6 +121,36 @@ async function sendEmailOtp(params: {
       return { ok: false, errorMessage: `Email API HTTP ${res.status}: ${errText}` };
     }
     return { ok: true };
+  }
+
+  // 2. Gmail SMTP (ivotesystemtz@gmail.com + Google App Password)
+  const gmailUser = Deno.env.get('GMAIL_USER');
+  const gmailPass = Deno.env.get('GMAIL_APP_PASSWORD');
+  if (gmailUser && gmailPass) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: 'smtp.gmail.com',
+        port: 465,
+        secure: true,
+        auth: {
+          user: gmailUser,
+          pass: gmailPass.replace(/\s+/g, ''),
+        },
+      });
+      await transporter.sendMail({
+        from: `"${displayFromName}" <${gmailUser}>`,
+        replyTo: gmailUser,
+        to: params.to,
+        subject,
+        text,
+        html,
+      });
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gmail SMTP delivery failed';
+      console.error('Gmail SMTP error:', msg);
+      return { ok: false, errorMessage: msg };
+    }
   }
 
   return { ok: false, errorMessage: 'No email provider credentials configured yet' };
