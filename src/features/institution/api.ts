@@ -9,15 +9,22 @@ function assertConfigured() {
 }
 
 export interface InstitutionDashboardStats {
+  logoUrl: string | null;
   totalVoters: number;
   eligibleVoters: number;
   pendingVoters: number;
+  ineligibleVoters: number;
   totalElections: number;
   activeElections: number;
   upcomingElections: number;
   completedElections: number;
   totalCandidates: number;
+  ballotsCastTotal: number;
+  eligibleAssignedTotal: number;
+  participationRate: number;
   votersByDepartment: { department: string; count: number }[];
+  voterStatusBreakdown: { name: string; value: number; color: string }[];
+  activityTrend: { label: string; voters: number; ballots: number }[];
   electionsByStatus: { status: string; count: number }[];
   upcomingSchedule: {
     id: string;
@@ -136,27 +143,37 @@ export async function fetchInstitutionDashboard(
   institutionId: string
 ): Promise<InstitutionDashboardStats> {
   assertConfigured();
-  const [votersRes, electionsRes, candidatesRes, auditRes] = await Promise.all([
-    supabase
-      .from('eligible_voters')
-      .select('eligibility_status, department')
-      .eq('institution_id', institutionId),
-    supabase
-      .from('elections')
-      .select('id, title, reference_code, status, voting_opens_at, voting_closes_at')
-      .eq('institution_id', institutionId)
-      .order('voting_opens_at', { ascending: true }),
-    supabase
-      .from('candidates')
-      .select('id', { count: 'exact', head: true })
-      .eq('institution_id', institutionId),
-    supabase
-      .from('audit_logs')
-      .select('id, event_ref, event_type, resource_type, outcome, created_at')
-      .eq('institution_id', institutionId)
-      .order('created_at', { ascending: false })
-      .limit(8),
-  ]);
+  const [votersRes, electionsRes, candidatesRes, auditRes, profileRes, participationRes] =
+    await Promise.all([
+      supabase
+        .from('eligible_voters')
+        .select('eligibility_status, department, faculty, created_at')
+        .eq('institution_id', institutionId),
+      supabase
+        .from('elections')
+        .select('id, title, reference_code, status, voting_opens_at, voting_closes_at')
+        .eq('institution_id', institutionId)
+        .order('voting_opens_at', { ascending: true }),
+      supabase
+        .from('candidates')
+        .select('id', { count: 'exact', head: true })
+        .eq('institution_id', institutionId),
+      supabase
+        .from('audit_logs')
+        .select('id, event_ref, event_type, resource_type, outcome, created_at')
+        .eq('institution_id', institutionId)
+        .order('created_at', { ascending: false })
+        .limit(8),
+      supabase
+        .from('institution_profiles')
+        .select('logo_url')
+        .eq('institution_id', institutionId)
+        .maybeSingle(),
+      supabase
+        .from('election_eligible_voters')
+        .select('has_voted, voted_at, is_eligible')
+        .eq('institution_id', institutionId),
+    ]);
 
   if (votersRes.error) throw votersRes.error;
   if (electionsRes.error) throw electionsRes.error;
@@ -164,10 +181,11 @@ export async function fetchInstitutionDashboard(
 
   const voters = votersRes.data ?? [];
   const elections = electionsRes.data ?? [];
+  const participation = participationRes.data ?? [];
 
   const deptMap = new Map<string, number>();
   for (const v of voters) {
-    const key = v.department?.trim() || 'Unassigned';
+    const key = v.department?.trim() || v.faculty?.trim() || 'General';
     deptMap.set(key, (deptMap.get(key) ?? 0) + 1);
   }
 
@@ -176,10 +194,56 @@ export async function fetchInstitutionDashboard(
     statusMap.set(e.status, (statusMap.get(e.status) ?? 0) + 1);
   }
 
+  // Group voter additions & ballots cast by short date label for trend chart
+  const trendMap = new Map<string, { voters: number; ballots: number }>();
+  const formatDay = (iso: string) => {
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  };
+  for (const v of voters) {
+    if (!v.created_at) continue;
+    const key = formatDay(v.created_at);
+    const cur = trendMap.get(key) ?? { voters: 0, ballots: 0 };
+    cur.voters += 1;
+    trendMap.set(key, cur);
+  }
+  for (const p of participation) {
+    if (p.has_voted && p.voted_at) {
+      const key = formatDay(p.voted_at);
+      const cur = trendMap.get(key) ?? { voters: 0, ballots: 0 };
+      cur.ballots += 1;
+      trendMap.set(key, cur);
+    }
+  }
+  const activityTrend = Array.from(trendMap.entries())
+    .slice(-10)
+    .map(([label, counts]) => ({ label, ...counts }));
+
+  const eligibleVoters = voters.filter((v) => v.eligibility_status === 'eligible').length;
+  const pendingVoters = voters.filter((v) => v.eligibility_status === 'pending_review').length;
+  const ineligibleVoters = voters.filter(
+    (v) => v.eligibility_status === 'ineligible' || v.eligibility_status === 'suspended'
+  ).length;
+
+  const eligibleAssignedTotal = participation.filter((p) => p.is_eligible).length;
+  const ballotsCastTotal = participation.filter((p) => p.has_voted).length;
+  const participationRate =
+    eligibleAssignedTotal > 0
+      ? Math.round((ballotsCastTotal / eligibleAssignedTotal) * 1000) / 10
+      : 0;
+
+  const voterStatusBreakdown = [
+    { name: 'Eligible', value: eligibleVoters, color: '#133D36' },
+    { name: 'Pending Review', value: pendingVoters, color: '#D97706' },
+    { name: 'Suspended / Ineligible', value: ineligibleVoters, color: '#DC2626' },
+  ].filter((item) => item.value > 0);
+
   return {
+    logoUrl: profileRes.data?.logo_url ?? null,
     totalVoters: voters.length,
-    eligibleVoters: voters.filter((v) => v.eligibility_status === 'eligible').length,
-    pendingVoters: voters.filter((v) => v.eligibility_status === 'pending_review').length,
+    eligibleVoters,
+    pendingVoters,
+    ineligibleVoters,
     totalElections: elections.length,
     activeElections: elections.filter((e) => e.status === 'open').length,
     upcomingElections: elections.filter((e) => ['draft', 'published'].includes(e.status)).length,
@@ -187,9 +251,15 @@ export async function fetchInstitutionDashboard(
       ['closed', 'tallied', 'results_published'].includes(e.status)
     ).length,
     totalCandidates: candidatesRes.count ?? 0,
+    ballotsCastTotal,
+    eligibleAssignedTotal,
+    participationRate,
     votersByDepartment: Array.from(deptMap.entries())
       .map(([department, count]) => ({ department, count }))
+      .sort((a, b) => b.count - a.count)
       .slice(0, 8),
+    voterStatusBreakdown,
+    activityTrend,
     electionsByStatus: Array.from(statusMap.entries()).map(([status, count]) => ({
       status,
       count,
