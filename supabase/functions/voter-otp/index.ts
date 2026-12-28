@@ -61,6 +61,31 @@ async function sendSmsOtp(
   const message = `iVote (${electionRef}): Your verification code is ${otpCode}. Valid for 5 minutes. Do not share.`;
   const normalized = normalizePhoneDigits(toPhone);
 
+  // 0. SwalaSMS (Tanzania — primary when SWALASMS_API_KEY is configured)
+  const swalaKey = Deno.env.get('SWALASMS_API_KEY');
+  if (
+    (provider === 'swalasms' || provider === 'none' || !provider || provider === 'custom_webhook') &&
+    swalaKey
+  ) {
+    const res = await fetch('https://swalasms.com/api/v1/messages', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${swalaKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        recipient: normalized,
+        sender_id: senderId || Deno.env.get('SWALASMS_SENDER_ID') || 'MacTech',
+        body: message,
+      }),
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      console.error('SwalaSMS error:', res.status, errText);
+    }
+    return res.ok;
+  }
+
   // 1. Beem Africa (Tanzania)
   const beemKey = Deno.env.get('BEEM_API_KEY');
   const beemSecret = Deno.env.get('BEEM_SECRET_KEY');
