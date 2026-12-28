@@ -1,7 +1,9 @@
 // Supabase Edge Function: voter-otp (Boundary A — Identity & Eligibility Verification)
-// Supports Email OTP (Resend) and configurable SMS OTP (Beem Africa, NextSMS, Africa's Talking, Twilio).
+// Supports branded HTML Email OTP (Gmail SMTP or Resend) and configurable SMS OTP
+// (SwalaSMS, Beem Africa, NextSMS, Africa's Talking).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.4';
+import nodemailer from 'npm:nodemailer@6.9.16';
 import {
   corsHeaders,
   errorResponse,
@@ -13,34 +15,143 @@ import {
   sha256Hex,
 } from '../_shared/crypto.ts';
 
-async function sendEmailOtp(
-  to: string,
-  electionTitle: string,
-  otpCode: string,
-  fromName?: string | null
-): Promise<boolean> {
+function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function buildOtpEmailHtml(params: {
+  voterName: string;
+  institutionName: string;
+  electionTitle: string;
+  electionRef: string;
+  otpCode: string;
+}): string {
+  const safeVoter = escapeHtml(params.voterName || 'Voter');
+  const safeInst = escapeHtml(params.institutionName);
+  const safeTitle = escapeHtml(params.electionTitle);
+  const safeRef = escapeHtml(params.electionRef);
+  const safeOtp = escapeHtml(params.otpCode);
+
+  return `<!doctype html>
+<html lang="en">
+  <body style="margin:0;padding:0;background-color:#F7FAF8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0E1715;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#FFFFFF;border:1px solid #DCE5E1;border-radius:14px;overflow:hidden;">
+            <tr>
+              <td style="background:#133D36;padding:24px 28px;">
+                <span style="display:inline-block;background:#D9F95B;color:#133D36;font-weight:800;font-size:13px;padding:4px 10px;border-radius:6px;letter-spacing:0.5px;">iVote</span>
+                <p style="margin:12px 0 0;color:#FFFFFF;font-size:18px;font-weight:700;line-height:1.3;">${safeTitle}</p>
+                <p style="margin:4px 0 0;color:#B5CAC5;font-size:12px;">${safeInst} &bull; Ref: ${safeRef}</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px;">
+                <p style="margin:0 0 12px;font-size:15px;">Hello <strong>${safeVoter}</strong>,</p>
+                <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#475569;">
+                  Use the one-time verification code below to confirm your voter eligibility and open your secret ballot.
+                </p>
+                <div style="background:#EEF3F1;border:1px solid #D4DFDA;border-radius:10px;padding:20px;text-align:center;margin:0 0 20px;">
+                  <p style="margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:#5B6B67;font-weight:600;">Verification Code</p>
+                  <p style="margin:0;font-family:'Courier New',Courier,monospace;font-size:34px;font-weight:800;letter-spacing:8px;color:#133D36;">${safeOtp}</p>
+                  <p style="margin:10px 0 0;font-size:12px;color:#5B6B67;">Valid for 5 minutes &bull; Single use</p>
+                </div>
+                <p style="margin:0;font-size:12px;line-height:1.6;color:#64748B;">
+                  <strong>Security Notice:</strong> Never share this code with anyone, including election officers. Your vote is recorded anonymously and cannot be linked to your identity.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="background:#F7FAF8;border-top:1px solid #E5ECE9;padding:16px 28px;text-align:center;">
+                <p style="margin:0;font-size:11px;color:#64748B;">iVote &mdash; Every Vote Matters. Every Voice Counts.</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+}
+
+async function sendEmailOtp(params: {
+  to: string;
+  voterName: string;
+  institutionName: string;
+  electionTitle: string;
+  electionRef: string;
+  otpCode: string;
+  fromName?: string | null;
+}): Promise<{ ok: boolean; errorMessage?: string }> {
+  const subject = `Your iVote Verification Code (${params.otpCode}) — ${params.electionTitle}`;
+  const text = `Hello ${params.voterName},\n\nYour one-time verification code for ${params.electionTitle} (${params.electionRef}) is: ${params.otpCode}\n\nThis code expires in 5 minutes. Do not share it with anyone.\n\niVote — Verify the voter, protect the vote.`;
+  const html = buildOtpEmailHtml(params);
+  const displayFromName = params.fromName || `${params.institutionName} via iVote`;
+
+  // 1. Gmail SMTP (e.g. ivotesystemtz@gmail.com + Google App Password)
+  const gmailUser = Deno.env.get('GMAIL_USER');
+  const gmailPass = Deno.env.get('GMAIL_APP_PASSWORD');
+  if (gmailUser && gmailPass) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: 'smtp.gmail.com',
+        port: 465,
+        secure: true,
+        auth: {
+          user: gmailUser,
+          pass: gmailPass.replace(/\s+/g, ''),
+        },
+      });
+      await transporter.sendMail({
+        from: `"${displayFromName}" <${gmailUser}>`,
+        to: params.to,
+        subject,
+        text,
+        html,
+      });
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gmail SMTP delivery failed';
+      console.error('Gmail SMTP error:', msg);
+      return { ok: false, errorMessage: msg };
+    }
+  }
+
+  // 2. Resend API (optional custom domain provider)
   const apiKey = Deno.env.get('IVOTE_EMAIL_API_KEY');
   const defaultFrom = Deno.env.get('IVOTE_EMAIL_FROM') || 'onboarding@resend.dev';
-  if (!apiKey) return false;
+  if (apiKey) {
+    const fromHeader = defaultFrom.includes('<')
+      ? defaultFrom
+      : `${displayFromName} <${defaultFrom}>`;
 
-  const fromHeader = defaultFrom.includes('<')
-    ? defaultFrom
-    : `${fromName || 'iVote Elections'} <${defaultFrom}>`;
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: fromHeader,
+        to: [params.to],
+        subject,
+        text,
+        html,
+      }),
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      return { ok: false, errorMessage: `Email API HTTP ${res.status}: ${errText}` };
+    }
+    return { ok: true };
+  }
 
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: fromHeader,
-      to: [to],
-      subject: `Your iVote Verification Code — ${electionTitle}`,
-      text: `Your one-time verification code for ${electionTitle} is: ${otpCode}\n\nThis code expires in 5 minutes. Do not share it with anyone.`,
-    }),
-  });
-  return res.ok;
+  return { ok: false, errorMessage: 'No email provider credentials configured yet' };
 }
 
 function normalizePhoneDigits(phone: string): string {
@@ -189,7 +300,7 @@ Deno.serve(async (req: Request) => {
 
       const { data: election } = await admin
         .from('elections')
-        .select('id, institution_id, title, reference_code, status')
+        .select('id, institution_id, title, reference_code, status, institutions(name)')
         .eq('id', electionId)
         .maybeSingle();
 
@@ -310,13 +421,20 @@ Deno.serve(async (req: Request) => {
 
       let delivered = false;
       let deliveryError: string | undefined;
+      const instName =
+        (election.institutions as unknown as { name?: string } | null)?.name ?? 'iVote Institution';
       if (channel === 'email') {
-        delivered = await sendEmailOtp(
-          destination,
-          election.title,
+        const emailRes = await sendEmailOtp({
+          to: destination,
+          voterName: voter.full_name,
+          institutionName: instName,
+          electionTitle: election.title,
+          electionRef: election.reference_code,
           otpCode,
-          instSettings?.email_from_name
-        );
+          fromName: instSettings?.email_from_name,
+        });
+        delivered = emailRes.ok;
+        deliveryError = emailRes.errorMessage;
       } else {
         const smsRes = await sendSmsOtp(
           destination,
