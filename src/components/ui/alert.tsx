@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 type AlertVariant = 'info' | 'success' | 'warning' | 'error';
 
 const styles: Record<AlertVariant, { box: string; Icon: React.ComponentType<{ className?: string }> }> = {
-  info: { box: 'bg-blue-50/70 border-blue-200 text-slate-900', Icon: Info },
+  info: { box: 'bg-surface-muted border-border-subtle text-ink-primary', Icon: Info },
   success: { box: 'bg-green-50/70 border-green-200 text-slate-900', Icon: CheckCircle2 },
   warning: { box: 'bg-amber-50/70 border-amber-200 text-slate-900', Icon: ShieldAlert },
   error: { box: 'bg-red-50/70 border-red-200 text-slate-900', Icon: AlertCircle },

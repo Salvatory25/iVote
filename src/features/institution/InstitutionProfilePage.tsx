@@ -30,7 +30,7 @@ export function InstitutionProfilePage() {
   const [officialPhone, setOfficialPhone] = useState('');
   const [countryCode, setCountryCode] = useState('TZ');
   const [logoUrl, setLogoUrl] = useState('');
-  const [primaryColor, setPrimaryColor] = useState('#1D4ED8');
+  const [primaryColor, setPrimaryColor] = useState('#133D36');
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [physicalAddress, setPhysicalAddress] = useState('');
   const [regAuthorityId, setRegAuthorityId] = useState('');
@@ -47,7 +47,7 @@ export function InstitutionProfilePage() {
     setOfficialPhone(institution.official_phone ?? '');
     setCountryCode(institution.country_code);
     setLogoUrl(profile?.logo_url ?? '');
-    setPrimaryColor(profile?.primary_color ?? '#1D4ED8');
+    setPrimaryColor(profile?.primary_color ?? '#133D36');
     setWebsiteUrl(profile?.website_url ?? '');
     setPhysicalAddress(profile?.physical_address ?? '');
     setRegAuthorityId(profile?.registration_authority_id ?? '');

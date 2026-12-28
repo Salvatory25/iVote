@@ -30,13 +30,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { fetchPlatformAuditLogs, fetchPlatformOverview } from './api';
 import { formatDateTime } from '@/lib/utils';
 
-const SECTOR_COLORS = ['#133D36', '#0F766E', '#1D4ED8', '#0284C7', '#D97706', '#7C3AED'];
+const SECTOR_COLORS = ['#133D36', '#0F766E', '#65A30D', '#059669', '#D97706', '#5B6B67'];
 const LIFECYCLE_COLORS: Record<string, string> = {
   open: '#16A34A',
-  published: '#1D4ED8',
-  draft: '#64748B',
+  published: '#0F766E',
+  draft: '#5B6B67',
   closed: '#D97706',
-  tallied: '#0F766E',
+  tallied: '#65A30D',
   results_published: '#133D36',
   cancelled: '#DC2626',
 };
@@ -146,7 +146,7 @@ export function SuperAdminDashboardPage() {
                 value: (stats?.totalUsers ?? 0).toLocaleString(),
                 sub: `${stats?.superAdmins ?? 0} Super Admin(s)`,
                 icon: Users,
-                chipBg: 'bg-blue-50 text-brand-primary',
+                chipBg: 'bg-surface-muted text-brand-primary',
                 to: '/super-admin/users',
               },
               {
@@ -224,7 +224,7 @@ export function SuperAdminDashboardPage() {
                       </Pie>
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: '#0F172A',
+                          backgroundColor: '#133D36',
                           border: 'none',
                           borderRadius: '10px',
                           color: '#FFFFFF',
@@ -292,9 +292,9 @@ export function SuperAdminDashboardPage() {
                     tickLine={false}
                   />
                   <Tooltip
-                    cursor={{ fill: '#F1F5F9' }}
+                    cursor={{ fill: '#EEF3F1' }}
                     contentStyle={{
-                      backgroundColor: '#0F172A',
+                      backgroundColor: '#133D36',
                       border: 'none',
                       borderRadius: '10px',
                       color: '#FFFFFF',
@@ -331,9 +331,9 @@ export function SuperAdminDashboardPage() {
                   <XAxis dataKey="status" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
                   <Tooltip
-                    cursor={{ fill: '#F1F5F9' }}
+                    cursor={{ fill: '#EEF3F1' }}
                     contentStyle={{
-                      backgroundColor: '#0F172A',
+                      backgroundColor: '#133D36',
                       border: 'none',
                       borderRadius: '10px',
                       color: '#FFFFFF',

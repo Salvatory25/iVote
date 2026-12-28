@@ -36,7 +36,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { fetchInstitutionDashboard } from './api';
 import { formatDateTime } from '@/lib/utils';
 
-const DEPT_COLORS = ['#133D36', '#0F766E', '#1D4ED8', '#2563EB', '#0284C7', '#0D9488', '#475569', '#64748B'];
+const DEPT_COLORS = ['#133D36', '#0F766E', '#15803D', '#65A30D', '#0D9488', '#059669', '#4D7C0F', '#5B6B67'];
 
 function TurnoutRadialGauge({ percentage, ballotsCast, totalEligible }: { percentage: number; ballotsCast: number; totalEligible: number }) {
   const clamped = Math.min(100, Math.max(0, percentage));
@@ -221,7 +221,7 @@ export function InstitutionDashboardPage() {
                 value: (stats?.totalElections ?? 0).toLocaleString(),
                 sub: `${stats?.activeElections ?? 0} open now • ${stats?.upcomingElections ?? 0} upcoming`,
                 icon: Vote,
-                chipBg: 'bg-blue-50 text-brand-primary',
+                chipBg: 'bg-surface-muted text-brand-primary',
                 to: '/institution/elections',
               },
               {
@@ -286,7 +286,7 @@ export function InstitutionDashboardPage() {
                 <span className="h-2.5 w-2.5 rounded-full bg-[#133D36]" /> Voters Added
               </span>
               <span className="inline-flex items-center gap-1.5 font-medium text-ink-secondary">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#1D4ED8]" /> Ballots Cast
+                <span className="h-2.5 w-2.5 rounded-full bg-[#65A30D]" /> Ballots Cast
               </span>
             </div>
           </CardHeader>
@@ -300,8 +300,8 @@ export function InstitutionDashboardPage() {
                       <stop offset="95%" stopColor="#133D36" stopOpacity={0.02} />
                     </linearGradient>
                     <linearGradient id="ivoteBallotsGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#1D4ED8" stopOpacity={0.28} />
-                      <stop offset="95%" stopColor="#1D4ED8" stopOpacity={0.02} />
+                      <stop offset="5%" stopColor="#65A30D" stopOpacity={0.32} />
+                      <stop offset="95%" stopColor="#65A30D" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#E2E8F0" />
@@ -309,7 +309,7 @@ export function InstitutionDashboardPage() {
                   <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#0F172A',
+                      backgroundColor: '#133D36',
                       border: 'none',
                       borderRadius: '10px',
                       color: '#FFFFFF',
@@ -330,10 +330,10 @@ export function InstitutionDashboardPage() {
                     type="monotone"
                     dataKey="ballots"
                     name="Ballots Cast"
-                    stroke="#1D4ED8"
+                    stroke="#65A30D"
                     strokeWidth={2.5}
                     fill="url(#ivoteBallotsGrad)"
-                    activeDot={{ r: 5, fill: '#FFFFFF', stroke: '#1D4ED8', strokeWidth: 2 }}
+                    activeDot={{ r: 5, fill: '#D9F95B', stroke: '#133D36', strokeWidth: 2 }}
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -377,7 +377,7 @@ export function InstitutionDashboardPage() {
                       </Pie>
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: '#0F172A',
+                          backgroundColor: '#133D36',
                           border: 'none',
                           borderRadius: '10px',
                           color: '#FFFFFF',
@@ -461,9 +461,9 @@ export function InstitutionDashboardPage() {
                     tickLine={false}
                   />
                   <Tooltip
-                    cursor={{ fill: '#F1F5F9' }}
+                    cursor={{ fill: '#EEF3F1' }}
                     contentStyle={{
-                      backgroundColor: '#0F172A',
+                      backgroundColor: '#133D36',
                       border: 'none',
                       borderRadius: '10px',
                       color: '#FFFFFF',

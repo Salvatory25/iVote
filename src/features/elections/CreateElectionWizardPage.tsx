@@ -245,7 +245,7 @@ export function CreateElectionWizardPage() {
             onClick={() => idx <= step && setStep(idx)}
             className={`flex items-center gap-2 rounded-md border px-3 py-2 text-left text-xs font-medium transition-colors ${
               idx === step
-                ? 'border-brand-primary bg-blue-50 text-brand-primary'
+                ? 'border-brand-primary bg-surface-muted text-brand-primary'
                 : idx < step
                   ? 'border-green-200 bg-green-50/70 text-status-success'
                   : 'border-border-subtle bg-surface-card text-ink-secondary'

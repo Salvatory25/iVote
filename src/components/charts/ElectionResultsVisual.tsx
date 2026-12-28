@@ -14,7 +14,7 @@ export interface ResultVisualItem {
   isTie: boolean;
 }
 
-const CHART_COLORS = ['#133D36', '#1D4ED8', '#0D9488', '#D97706', '#475569', '#059669'];
+const CHART_COLORS = ['#133D36', '#0F766E', '#65A30D', '#059669', '#D97706', '#5B6B67'];
 
 export function ElectionResultsVisual({
   positionTitle,
