@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Plus, UserCheck, XCircle } from 'lucide-react';
+import { CheckCircle2, Plus, Upload, UserCheck, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { supabase } from '@/lib/supabase';
 import { PageHeader } from '@/components/navigation/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -39,7 +40,37 @@ export function CandidatesPage() {
   const [fullName, setFullName] = useState('');
   const [regNo, setRegNo] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [manifesto, setManifesto] = useState('');
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !institutionId) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      toast.error('Please upload a JPG, PNG, or WebP image.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image must be smaller than 5 MB.');
+      return;
+    }
+    setUploadingPhoto(true);
+    try {
+      const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const path = `${institutionId}/${crypto.randomUUID()}.${ext}`;
+      const { error: uploadErr } = await supabase.storage
+        .from('candidate-photos')
+        .upload(path, file, { cacheControl: '3600', upsert: false });
+      if (uploadErr) throw uploadErr;
+      const { data: pub } = supabase.storage.from('candidate-photos').getPublicUrl(path);
+      setPhotoUrl(pub.publicUrl);
+      toast.success('Candidate photo uploaded');
+    } catch (err) {
+      toast.error((err as Error).message || 'Photo upload failed');
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
 
   const electionsQuery = useQuery({
     queryKey: ['institution', institutionId, 'elections'],
@@ -193,14 +224,36 @@ export function CandidatesPage() {
                 <Input id="c-reg" value={regNo} onChange={(e) => setRegNo(e.target.value)} />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="c-photo">Photograph URL (Optional)</Label>
-                <Input
-                  id="c-photo"
-                  type="url"
-                  value={photoUrl}
-                  onChange={(e) => setPhotoUrl(e.target.value)}
-                  placeholder="https://..."
-                />
+                <Label htmlFor="c-photo-file">Candidate Photograph (JPG / PNG / WebP, max 5 MB)</Label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border-subtle bg-surface-page px-3 py-2 text-xs font-medium text-ink-primary hover:bg-surface-muted">
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>{uploadingPhoto ? 'Uploading...' : 'Upload Photo'}</span>
+                    <input
+                      id="c-photo-file"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      disabled={uploadingPhoto}
+                      onChange={(e) => void handlePhotoUpload(e)}
+                    />
+                  </label>
+                  {photoUrl ? (
+                    <img
+                      src={photoUrl}
+                      alt="Candidate preview"
+                      className="h-10 w-10 rounded-md border border-border-subtle object-cover"
+                    />
+                  ) : null}
+                  <Input
+                    id="c-photo"
+                    type="url"
+                    value={photoUrl}
+                    onChange={(e) => setPhotoUrl(e.target.value)}
+                    placeholder="Or paste image URL (https://...)"
+                    className="flex-1"
+                  />
+                </div>
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="c-man">Manifesto Summary</Label>

@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import { toast } from 'sonner';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import type {
   InstitutionMembership,
@@ -254,6 +255,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setMemberships([]);
     setLoadedUserId(null);
   }, []);
+
+  // Security: Automatic 30-minute idle session timeout for authenticated admin/staff sessions
+  useEffect(() => {
+    if (!session?.user) return;
+    const IDLE_LIMIT_MS = 30 * 60 * 1000;
+    let timeoutId = window.setTimeout(() => {
+      toast.warning('Signed out automatically after 30 minutes of inactivity for security.');
+      void signOut();
+    }, IDLE_LIMIT_MS);
+
+    const resetTimer = () => {
+      window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(() => {
+        toast.warning('Signed out automatically after 30 minutes of inactivity for security.');
+        void signOut();
+      }, IDLE_LIMIT_MS);
+    };
+
+    const events = ['mousedown', 'keydown', 'touchstart', 'scroll'];
+    events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+    };
+  }, [session?.user, signOut]);
 
   const refreshAuthContext = useCallback(async () => {
     await loadUserDetails(session);

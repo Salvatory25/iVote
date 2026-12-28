@@ -100,9 +100,12 @@ export function PublicVotingPage() {
   const [testOtpHint, setTestOtpHint] = useState<string | null>(null);
   const [otpCode, setOtpCode] = useState('');
   const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
 
-  // Volatile in-memory anonymous credential (NEVER stored in localStorage/sessionStorage)
-  const [credential, setCredential] = useState<{ token: string; signature: string } | null>(null);
+  // Volatile in-memory verification token (exchanged for anonymous credential ONLY on final ballot cast
+  // so phone refresh / network drop mid-ballot never locks out a student!)
+  const [verificationToken, setVerificationToken] = useState<string | null>(null);
+  const [countdownText, setCountdownText] = useState<string>('');
 
   // Step 3: Selections (volatile memory only)
   const [selections, setSelections] = useState<Record<string, { candidateIds: string[]; abstained: boolean }>>({});
@@ -141,8 +144,41 @@ export function PublicVotingPage() {
     };
   }, [electionRef]);
 
-  const handleRequestOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Live 60s resend cooldown timer
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldown]);
+
+  // Live voting closing countdown timer
+  useEffect(() => {
+    if (!data || data.election.status !== 'open') {
+      setCountdownText('');
+      return;
+    }
+    const updateCountdown = () => {
+      const diffMs = new Date(data.election.voting_closes_at).getTime() - Date.now();
+      if (diffMs <= 0) {
+        setCountdownText('Voting window closing');
+        return;
+      }
+      const totalSec = Math.floor(diffMs / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      setCountdownText(
+        `Closes in ${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`
+      );
+    };
+    updateCountdown();
+    const timer = window.setInterval(updateCountdown, 1000);
+    return () => window.clearInterval(timer);
+  }, [data]);
+
+  const requestOtpChallenge = async () => {
     if (!data || !regNumber.trim()) return;
     setRequestingOtp(true);
     try {
@@ -162,11 +198,21 @@ export function PublicVotingPage() {
       setVoterName(res.voter_name ?? '');
       setMaskedDest(res.masked_destination ?? '');
       setTestOtpHint(res.test_otp_code ?? null);
+      setResendCooldown(res.resend_after_seconds ?? 60);
       setStage('otp');
-      toast.success('Verification code issued');
+      toast.success(
+        res.delivery_mode === 'live'
+          ? `Verification code sent to ${res.masked_destination}`
+          : 'Verification code issued'
+      );
     } finally {
       setRequestingOtp(false);
     }
+  };
+
+  const handleRequestOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await requestOtpChallenge();
   };
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
@@ -186,27 +232,10 @@ export function PublicVotingPage() {
         return;
       }
 
-      // Immediately exchange verification token for a single-use anonymous voting credential
-      const { data: credRes, error: credErr } = await supabase.functions.invoke(
-        'issue-voting-credential',
-        {
-          body: {
-            election_id: data.election.id,
-            verification_token: verifyRes.verification_token,
-          },
-        }
-      );
-      if (credErr || credRes?.error) {
-        toast.error(credRes?.error?.message ?? credErr?.message ?? 'Could not issue voting credential');
-        return;
-      }
-
-      setCredential({
-        token: credRes.credential_token,
-        signature: credRes.credential_signature,
-      });
+      // Hold verification token in memory only; entitlement is consumed atomically on Cast Secret Ballot
+      setVerificationToken(verifyRes.verification_token);
       setStage('ballot');
-      toast.success('Identity verified. You may now cast your secret ballot.');
+      toast.success('Identity verified. Select your candidates below.');
     } finally {
       setVerifyingOtp(false);
     }
@@ -246,9 +275,24 @@ export function PublicVotingPage() {
   };
 
   const handleSubmitBallot = async () => {
-    if (!data || !credential) return;
+    if (!data || !verificationToken) return;
     setSubmittingBallot(true);
     try {
+      // Step A: Atomically claim entitlement & obtain unlinkable single-use voting credential
+      const { data: credRes, error: credErr } = await supabase.functions.invoke(
+        'issue-voting-credential',
+        {
+          body: {
+            election_id: data.election.id,
+            verification_token: verificationToken,
+          },
+        }
+      );
+      if (credErr || credRes?.error) {
+        toast.error(credRes?.error?.message ?? credErr?.message ?? 'Voting session expired. Please verify again.');
+        return;
+      }
+
       const payloadSelections = data.positions.map((pos) => {
         const sel = selections[pos.id];
         return {
@@ -258,11 +302,12 @@ export function PublicVotingPage() {
         };
       });
 
+      // Step B: Submit encrypted ballot on identity-stripped endpoint
       const { data: res, error } = await supabase.functions.invoke('submit-ballot', {
         body: {
           election_id: data.election.id,
-          credential_token: credential.token,
-          credential_signature: credential.signature,
+          credential_token: credRes.credential_token,
+          credential_signature: credRes.credential_signature,
           selections: payloadSelections,
         },
       });
@@ -272,8 +317,8 @@ export function PublicVotingPage() {
         return;
       }
 
-      // Immediately wipe credential and selections from memory
-      setCredential(null);
+      // Immediately wipe verification token and selections from memory
+      setVerificationToken(null);
       setSelections({});
       setReceipt({
         election_reference: res.election_reference,
@@ -349,11 +394,18 @@ export function PublicVotingPage() {
               {data.election.description ? (
                 <p className="mt-2 text-sm text-[#5B6B67]">{data.election.description}</p>
               ) : null}
-              <p className="mt-3 flex items-center gap-1.5 text-xs text-[#5B6B67]">
-                <Clock className="h-3.5 w-3.5" />
-                Voting Window: {formatDateTime(data.election.voting_opens_at)} &rarr;{' '}
-                {formatDateTime(data.election.voting_closes_at)} ({data.election.timezone})
-              </p>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5B6B67]">
+                <p className="flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5" />
+                  Voting Window: {formatDateTime(data.election.voting_opens_at)} &rarr;{' '}
+                  {formatDateTime(data.election.voting_closes_at)} ({data.election.timezone})
+                </p>
+                {countdownText ? (
+                  <span className="rounded-md bg-[#EEF3F1] px-2.5 py-1 font-mono text-xs font-semibold text-[#133D36]">
+                    {countdownText}
+                  </span>
+                ) : null}
+              </div>
             </div>
 
             {/* If results are published, show Official Results */}
@@ -530,7 +582,7 @@ export function PublicVotingPage() {
                         className="text-center font-mono text-lg tracking-[0.4em]"
                       />
                     </div>
-                    <div className="flex gap-3">
+                    <div className="flex flex-wrap gap-3">
                       <Button
                         type="button"
                         variant="outline"
@@ -540,6 +592,14 @@ export function PublicVotingPage() {
                         }}
                       >
                         Back
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={resendCooldown > 0 || requestingOtp}
+                        onClick={() => void requestOtpChallenge()}
+                      >
+                        {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
                       </Button>
                       <Button
                         type="submit"
@@ -748,6 +808,13 @@ export function PublicVotingPage() {
                       <span className="text-ink-secondary">Integrity Digest</span>
                       <span className="font-mono text-xs">{receipt.integrity_digest_prefix}...</span>
                     </div>
+                  </div>
+                  <div className="mt-6 flex justify-center">
+                    <Button variant="outline" asChild>
+                      <Link to={`/verify-receipt?code=${encodeURIComponent(receipt.receipt_code)}`}>
+                        Verify Receipt in Public Vault
+                      </Link>
+                    </Button>
                   </div>
                 </CardContent>
               </Card>

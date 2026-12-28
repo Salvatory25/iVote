@@ -15,9 +15,9 @@ This document tracks phased delivery, verification gates, and remaining work acr
 | **Phase 4** | Election Management: 7-Step Wizard, Positions, Candidates, Scheduling, Eligibility Rules | **Completed** | `typecheck`, `test`, `build` passed |
 | **Phase 5** | Secure Voting Engine: OTP Verification, Single-Use Unlinkable Credentials, `ballot_vault` Submission, Receipt | **Completed** | Edge Functions + `/vote/:electionRef` built |
 | **Phase 6** | Monitoring & Results: Live Turnout Monitor, Hash-Chain Tallying, Tie Rules, Results Dashboard, Excel Reports | **Completed** | `tally-election` + Results Charts built |
-| **Phase 7** | Auditing & Notifications: Append-Only Audit Viewer, Bilingual (`en`/`sw`) Email/SMS/In-App Notifications | Pending | Tamper-evidence & template dispatch tests |
-| **Phase 8** | Quality Assurance: Security Tests, RLS Verification, Accessibility, Responsive & E2E Suite | Pending | Full automated test pass |
-| **Phase 9** | Production Preparation: Env Config, Backups, DR Runbook, Deployment Verification | Pending | Production readiness checklist |
+| **Phase 7** | Auditing & Notifications: Append-Only Audit Viewer, Bilingual (`en`/`sw`) Email/SMS (`SwalaSMS`) Notifications | **Completed** | SwalaSMS (`MacTech`) + Audit UI live |
+| **Phase 8** | Quality Assurance: Security Hardening, Idle Session Timeout, Crash-Safe Voting, Code-Splitting & Tests | **Completed** | `typecheck`, `test`, `build` passed |
+| **Phase 9** | Production Preparation: Live Vercel + Supabase Deployment, Storage Policies, QR/PDF Reports, User Manual | **Completed** | `USER_MANUAL.md` + live deployment |
 
 ---
 

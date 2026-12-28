@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import * as XLSX from 'xlsx';
+import { QRCodeSVG } from 'qrcode.react';
 import {
   ArrowLeft,
   Calculator,
@@ -10,6 +11,7 @@ import {
   ExternalLink,
   Lock,
   Play,
+  Printer,
   Share2,
   Square,
   Users,
@@ -64,6 +66,7 @@ export function ElectionWorkspacePage() {
     queryKey: ['election', electionId, 'turnout'],
     queryFn: () => fetchElectionTurnout(electionId!),
     enabled: Boolean(electionId),
+    refetchInterval: electionQuery.data?.status === 'open' ? 15_000 : false,
   });
 
   const votersQuery = useQuery({
@@ -163,6 +166,95 @@ export function ElectionWorkspacePage() {
     toast.success('Student voting link copied to clipboard');
   };
 
+  const handlePrintPdfCertificate = () => {
+    const positions = positionsQuery.data ?? [];
+    const candidates = candidatesQuery.data ?? [];
+    const results = resultsQuery.data?.results ?? [];
+    const tally = resultsQuery.data?.tally;
+    if (results.length === 0) {
+      toast.error('Run verified tally before printing official results certificate.');
+      return;
+    }
+
+    const sectionsHtml = positions
+      .map((pos) => {
+        const posRows = results.filter((r) => r.position_id === pos.id && !r.is_abstention_row);
+        const rowsHtml = posRows
+          .map((r) => {
+            const c = candidates.find((item) => item.id === r.candidate_id);
+            const outcome = r.is_winner ? 'WINNER' : r.is_tie ? 'TIE' : '—';
+            return `<tr>
+              <td style="padding:8px;border:1px solid #CBD5E1;">${c?.full_name ?? 'Candidate'}</td>
+              <td style="padding:8px;border:1px solid #CBD5E1;text-align:right;font-family:monospace;">${r.vote_count}</td>
+              <td style="padding:8px;border:1px solid #CBD5E1;text-align:right;font-family:monospace;">${r.percentage}%</td>
+              <td style="padding:8px;border:1px solid #CBD5E1;font-weight:600;">${outcome}</td>
+            </tr>`;
+          })
+          .join('');
+        return `<h3 style="margin:20px 0 8px;color:#0F172A;">${pos.title}</h3>
+          <table style="width:100%;border-collapse:collapse;font-size:13px;">
+            <thead>
+              <tr style="background:#F1F5F9;">
+                <th style="padding:8px;border:1px solid #CBD5E1;text-align:left;">Candidate</th>
+                <th style="padding:8px;border:1px solid #CBD5E1;text-align:right;">Votes</th>
+                <th style="padding:8px;border:1px solid #CBD5E1;text-align:right;">Share</th>
+                <th style="padding:8px;border:1px solid #CBD5E1;text-align:left;">Outcome</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>`;
+      })
+      .join('');
+
+    const win = window.open('', '_blank', 'width=900,height=700');
+    if (!win) {
+      toast.error('Allow pop-ups to print the official PDF certificate.');
+      return;
+    }
+    win.document.write(`<!doctype html>
+      <html>
+        <head><title>Official Election Results — ${election.reference_code}</title></head>
+        <body style="font-family:Inter,Arial,sans-serif;color:#111827;padding:36px;max-width:820px;margin:0 auto;">
+          <div style="border-bottom:2px solid #133D36;padding-bottom:14px;margin-bottom:20px;">
+            <p style="margin:0;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#133D36;font-weight:700;">
+              ${activeMembership?.institution.name ?? 'Institution'} — Official Certified Election Results
+            </p>
+            <h1 style="margin:6px 0 4px;font-size:24px;">${election.title}</h1>
+            <p style="margin:0;font-size:13px;color:#475569;">
+              Reference: <strong>${election.reference_code}</strong> &bull;
+              Ballots Verified: <strong>${tally?.total_ballots_accepted ?? 0}</strong> &bull;
+              Hash Chain Integrity: <strong>${tally?.hash_chain_valid ? 'VERIFIED VALID' : 'CHECK REQUIRED'}</strong>
+            </p>
+          </div>
+          ${sectionsHtml}
+          <div style="margin-top:28px;padding:12px;background:#F8FAFC;border:1px solid #CBD5E1;font-size:11px;color:#475569;">
+            <strong>Verification Digest:</strong> <code>${tally?.tally_digest ?? '—'}</code><br/>
+            Generated on ${new Date().toLocaleString()} via iVote Platform.
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:48px;font-size:12px;">
+            <div style="border-top:1px solid #334155;padding-top:8px;">Electoral Commission Chairperson (Signature &amp; Date)</div>
+            <div style="border-top:1px solid #334155;padding-top:8px;">Returning Officer / Dean of Students (Signature &amp; Date)</div>
+          </div>
+        </body>
+      </html>`);
+    win.document.close();
+    win.focus();
+    win.print();
+  };
+
+  const handleDownloadQrSvg = () => {
+    const svg = document.getElementById('ivote-election-qr');
+    if (!svg) return;
+    const blob = new Blob([svg.outerHTML], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${election.reference_code}-voting-qr.svg`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Campus QR Code downloaded');
+  };
+
   const handleExportResults = () => {
     const rows = (resultsQuery.data?.results ?? []).map((r) => {
       const pos = (positionsQuery.data ?? []).find((p) => p.id === r.position_id);
@@ -248,32 +340,47 @@ export function ElectionWorkspacePage() {
         }
       />
 
-      {/* Shareable Student Voting Link */}
+      {/* Shareable Student Voting Link + Campus QR Code */}
       {election.status !== 'draft' ? (
         <Card className="border-[#133D36]/30 bg-[#F7FAF8]">
-          <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-            <div className="min-w-0">
+          <CardContent className="flex flex-col justify-between gap-5 p-5 sm:flex-row sm:items-center">
+            <div className="min-w-0 flex-1">
               <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#133D36]">
                 <Share2 className="h-3.5 w-3.5" />
-                Direct Voter Access Link
+                Direct Voter Access Link &amp; Campus QR Code
               </p>
               <p className="mt-1 truncate font-mono text-sm font-medium text-[#0E1715]">
                 {votingUrl}
               </p>
               <p className="mt-0.5 text-xs text-ink-secondary">
-                Share this link with eligible voters. They verify using their registration number
-                and OTP — no password setup required.
+                Share this link or print the QR code for campus posters. Eligible voters verify
+                with their registration number and SMS/Email OTP — no password required.
               </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" onClick={() => void handleCopyLink()}>
+                  <Copy className="h-3.5 w-3.5" /> Copy Link
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleDownloadQrSvg}>
+                  <Download className="h-3.5 w-3.5" /> Download QR Code
+                </Button>
+                <Button size="sm" asChild>
+                  <a href={votingUrl} target="_blank" rel="noreferrer">
+                    <ExternalLink className="h-3.5 w-3.5" /> Open Portal
+                  </a>
+                </Button>
+              </div>
             </div>
-            <div className="flex shrink-0 gap-2">
-              <Button variant="outline" size="sm" onClick={() => void handleCopyLink()}>
-                <Copy className="h-3.5 w-3.5" /> Copy Link
-              </Button>
-              <Button size="sm" asChild>
-                <a href={votingUrl} target="_blank" rel="noreferrer">
-                  <ExternalLink className="h-3.5 w-3.5" /> Open Portal
-                </a>
-              </Button>
+            <div className="flex shrink-0 flex-col items-center rounded-lg border border-border-subtle bg-white p-3">
+              <QRCodeSVG
+                id="ivote-election-qr"
+                value={votingUrl}
+                size={104}
+                fgColor="#133D36"
+                level="M"
+              />
+              <span className="mt-1.5 font-mono text-[10px] font-semibold text-ink-secondary">
+                {election.reference_code}
+              </span>
             </div>
           </CardContent>
         </Card>
@@ -319,9 +426,14 @@ export function ElectionWorkspacePage() {
                 </strong>
               </CardDescription>
             </div>
-            <Button variant="outline" size="sm" onClick={handleExportResults}>
-              <Download className="h-4 w-4" /> Download Excel Report
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={handlePrintPdfCertificate}>
+                <Printer className="h-4 w-4" /> Print Official PDF Certificate
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleExportResults}>
+                <Download className="h-4 w-4" /> Download Excel Report
+              </Button>
+            </div>
           </CardHeader>
           <CardContent className="space-y-6">
             {(positionsQuery.data ?? []).map((pos) => {

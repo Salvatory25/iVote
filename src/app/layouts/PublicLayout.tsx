@@ -141,6 +141,7 @@ export function PublicLayout() {
             <ul className="mt-3 space-y-2 text-sm">
               <li><Link to="/register" className="hover:text-[#D9F95B]">{t('footer.registerInst')}</Link></li>
               <li><Link to="/login" className="hover:text-[#D9F95B]">{t('footer.adminSignIn')}</Link></li>
+              <li><Link to="/verify-receipt" className="hover:text-[#D9F95B]">Verify Ballot Receipt</Link></li>
               <li><Link to="/about" className="hover:text-[#D9F95B]">{t('footer.about')}</Link></li>
               <li><Link to="/contact" className="hover:text-[#D9F95B]">{t('footer.contactSupport')}</Link></li>
             </ul>
