@@ -350,6 +350,28 @@ export async function updateVoterEligibilityStatus(
   if (error) throw error;
 }
 
+export async function updateEligibleVoter(
+  voterId: string,
+  updates: {
+    registration_number: string;
+    full_name: string;
+    email: string | null;
+    phone: string | null;
+    faculty: string | null;
+    department: string | null;
+    class_name: string | null;
+    membership_category: string | null;
+    eligibility_status: EligibleVoterRow['eligibility_status'];
+  }
+): Promise<void> {
+  assertConfigured();
+  const { error } = await supabase
+    .from('eligible_voters')
+    .update(updates)
+    .eq('id', voterId);
+  if (error) throw error;
+}
+
 export async function commitBulkVoterImport(params: {
   institutionId: string;
   batchName: string;

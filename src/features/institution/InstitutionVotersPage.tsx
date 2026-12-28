@@ -4,10 +4,12 @@ import {
   CheckCircle2,
   Download,
   FileSpreadsheet,
+  Pencil,
   Plus,
   Search,
   Upload,
   Users,
+  X,
   XCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -26,6 +28,7 @@ import {
   createSingleVoter,
   fetchEligibleVoters,
   fetchVoterRegisters,
+  updateEligibleVoter,
   updateVoterEligibilityStatus,
   type EligibleVoterRow,
 } from './api';
@@ -67,6 +70,31 @@ export function InstitutionVotersPage() {
   const [batchName, setBatchName] = useState('');
   const [preview, setPreview] = useState<VoterImportPreview | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
+
+  // Edit voter modal state
+  const [editingVoter, setEditingVoter] = useState<EligibleVoterRow | null>(null);
+  const [editRegNo, setEditRegNo] = useState('');
+  const [editFullName, setEditFullName] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editFaculty, setEditFaculty] = useState('');
+  const [editDepartment, setEditDepartment] = useState('');
+  const [editClassName, setEditClassName] = useState('');
+  const [editCategory, setEditCategory] = useState('');
+  const [editStatus, setEditStatus] = useState<EligibleVoterRow['eligibility_status']>('eligible');
+
+  const openEditModal = (v: EligibleVoterRow) => {
+    setEditingVoter(v);
+    setEditRegNo(v.registration_number);
+    setEditFullName(v.full_name);
+    setEditEmail(v.email ?? '');
+    setEditPhone(v.phone ?? '');
+    setEditFaculty(v.faculty ?? '');
+    setEditDepartment(v.department ?? '');
+    setEditClassName(v.class_name ?? '');
+    setEditCategory(v.membership_category ?? '');
+    setEditStatus(v.eligibility_status);
+  };
 
   const votersQuery = useQuery({
     queryKey: ['institution', institutionId, 'voters'],
@@ -151,6 +179,29 @@ export function InstitutionVotersPage() {
     onError: (err: Error) => toast.error(err.message),
   });
 
+  const editVoterMutation = useMutation({
+    mutationFn: () => {
+      if (!editingVoter) throw new Error('No voter selected');
+      return updateEligibleVoter(editingVoter.id, {
+        registration_number: editRegNo.trim(),
+        full_name: editFullName.trim(),
+        email: editEmail.trim().toLowerCase() || null,
+        phone: editPhone.trim() || null,
+        faculty: editFaculty.trim() || null,
+        department: editDepartment.trim() || null,
+        class_name: editClassName.trim() || null,
+        membership_category: editCategory.trim() || null,
+        eligibility_status: editStatus,
+      });
+    },
+    onSuccess: () => {
+      toast.success('Voter details updated');
+      setEditingVoter(null);
+      void queryClient.invalidateQueries({ queryKey: ['institution', institutionId, 'voters'] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
   const filteredVoters = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (votersQuery.data ?? []).filter((v) => {
@@ -229,6 +280,142 @@ export function InstitutionVotersPage() {
           </>
         }
       />
+
+      {/* Edit Voter Details Modal */}
+      {editingVoter ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-voter-title"
+        >
+          <Card className="w-full max-w-xl">
+            <CardHeader className="flex flex-row items-start justify-between">
+              <div>
+                <CardTitle id="edit-voter-title">Edit Voter Details</CardTitle>
+                <CardDescription>
+                  Update contact details, registration number, academic unit, or eligibility status.
+                </CardDescription>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingVoter(null)}
+                className="rounded p-1 text-ink-secondary hover:bg-surface-muted"
+                aria-label="Close edit voter dialog"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </CardHeader>
+            <CardContent>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!editRegNo.trim() || !editFullName.trim()) return;
+                  if (!editEmail.trim() && !editPhone.trim()) {
+                    toast.error('Provide at least an email address or phone number for OTP verification');
+                    return;
+                  }
+                  editVoterMutation.mutate();
+                }}
+                className="grid gap-4 sm:grid-cols-2"
+              >
+                <div className="space-y-1.5">
+                  <Label htmlFor="ev-reg">Registration / Member No.</Label>
+                  <Input
+                    id="ev-reg"
+                    required
+                    value={editRegNo}
+                    onChange={(e) => setEditRegNo(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="ev-name">Full Name</Label>
+                  <Input
+                    id="ev-name"
+                    required
+                    value={editFullName}
+                    onChange={(e) => setEditFullName(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="ev-email">Email Address</Label>
+                  <Input
+                    id="ev-email"
+                    type="email"
+                    value={editEmail}
+                    onChange={(e) => setEditEmail(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="ev-phone">Phone Number (SMS OTP)</Label>
+                  <Input
+                    id="ev-phone"
+                    value={editPhone}
+                    onChange={(e) => setEditPhone(e.target.value)}
+                    placeholder="+255 7XX XXX XXX"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="ev-faculty">Faculty / Division</Label>
+                  <Input
+                    id="ev-faculty"
+                    value={editFaculty}
+                    onChange={(e) => setEditFaculty(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="ev-dept">Department</Label>
+                  <Input
+                    id="ev-dept"
+                    value={editDepartment}
+                    onChange={(e) => setEditDepartment(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="ev-class">Class / Cohort</Label>
+                  <Input
+                    id="ev-class"
+                    value={editClassName}
+                    onChange={(e) => setEditClassName(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="ev-cat">Membership Category</Label>
+                  <Input
+                    id="ev-cat"
+                    value={editCategory}
+                    onChange={(e) => setEditCategory(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="ev-status">Eligibility Status</Label>
+                  <select
+                    id="ev-status"
+                    value={editStatus}
+                    onChange={(e) =>
+                      setEditStatus(e.target.value as EligibleVoterRow['eligibility_status'])
+                    }
+                    className="flex h-10 w-full rounded-md border border-border-subtle bg-surface-card px-3 py-2 text-sm"
+                  >
+                    <option value="eligible">Eligible</option>
+                    <option value="pending_review">Pending Review</option>
+                    <option value="ineligible">Ineligible</option>
+                    <option value="suspended">Suspended</option>
+                  </select>
+                </div>
+                <div className="flex justify-end gap-2 sm:col-span-2">
+                  <Button type="button" variant="outline" onClick={() => setEditingVoter(null)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={editVoterMutation.isPending}>
+                    {editVoterMutation.isPending ? 'Saving...' : 'Save Changes'}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      ) : null}
 
       {/* Bulk CSV / XLSX Import Panel */}
       {showImport ? (
@@ -486,22 +673,32 @@ export function InstitutionVotersPage() {
                       </Badge>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <select
-                        aria-label={`Eligibility for ${v.full_name}`}
-                        value={v.eligibility_status}
-                        onChange={(e) =>
-                          statusMutation.mutate({
-                            voterId: v.id,
-                            status: e.target.value as EligibleVoterRow['eligibility_status'],
-                          })
-                        }
-                        className="rounded border border-border-subtle bg-surface-card px-2 py-1 text-xs"
-                      >
-                        <option value="eligible">Eligible</option>
-                        <option value="pending_review">Pending Review</option>
-                        <option value="ineligible">Ineligible</option>
-                        <option value="suspended">Suspended</option>
-                      </select>
+                      <div className="flex items-center justify-end gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => openEditModal(v)}
+                          title="Edit voter details"
+                        >
+                          <Pencil className="h-3.5 w-3.5" /> Edit
+                        </Button>
+                        <select
+                          aria-label={`Eligibility for ${v.full_name}`}
+                          value={v.eligibility_status}
+                          onChange={(e) =>
+                            statusMutation.mutate({
+                              voterId: v.id,
+                              status: e.target.value as EligibleVoterRow['eligibility_status'],
+                            })
+                          }
+                          className="rounded border border-border-subtle bg-surface-card px-2 py-1 text-xs"
+                        >
+                          <option value="eligible">Eligible</option>
+                          <option value="pending_review">Pending Review</option>
+                          <option value="ineligible">Ineligible</option>
+                          <option value="suspended">Suspended</option>
+                        </select>
+                      </div>
                     </td>
                   </tr>
                 ))}
