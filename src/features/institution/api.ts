@@ -330,12 +330,36 @@ export async function createSingleVoter(
   }
 ): Promise<void> {
   assertConfigured();
-  const { error } = await supabase.from('eligible_voters').insert({
-    institution_id: institutionId,
-    ...voter,
-    eligibility_status: 'eligible',
-  });
+  const { data: inserted, error } = await supabase
+    .from('eligible_voters')
+    .insert({
+      institution_id: institutionId,
+      ...voter,
+      eligibility_status: 'eligible',
+    })
+    .select('id')
+    .single();
   if (error) throw error;
+
+  // Automatically include newly added eligible voter in active/draft/published elections
+  if (inserted?.id) {
+    const { data: activeElections } = await supabase
+      .from('elections')
+      .select('id')
+      .eq('institution_id', institutionId)
+      .in('status', ['draft', 'published', 'open']);
+    if (activeElections && activeElections.length > 0) {
+      await supabase.from('election_eligible_voters').upsert(
+        activeElections.map((e) => ({
+          institution_id: institutionId,
+          election_id: e.id,
+          eligible_voter_id: inserted.id,
+          is_eligible: true,
+        })),
+        { onConflict: 'election_id,eligible_voter_id' }
+      );
+    }
+  }
 }
 
 export async function updateVoterEligibilityStatus(

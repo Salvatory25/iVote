@@ -26,6 +26,7 @@ import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/lib/supabase';
+import { extractEdgeFunctionError } from '@/lib/edgeErrors';
 import { fetchEligibleVoters } from '@/features/institution/api';
 import {
   fetchElectionById,
@@ -128,7 +129,7 @@ export function ElectionWorkspacePage() {
         body: { election_id: electionId, action },
       });
       if (error || data?.error) {
-        throw new Error(data?.error?.message ?? error?.message ?? 'Tally operation failed');
+        throw new Error(await extractEdgeFunctionError(error, data, 'Tally operation failed'));
       }
       return data;
     },

@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
 import { LanguageSwitcher } from '@/components/navigation/LanguageSwitcher';
 import { supabase } from '@/lib/supabase';
+import { extractEdgeFunctionError } from '@/lib/edgeErrors';
 import { formatDateTime } from '@/lib/utils';
 
 interface VerifiedReceiptResult {
@@ -41,7 +42,7 @@ export function VerifyReceiptPage() {
         body: { receipt_code: normalized },
       });
       if (fnErr || data?.error) {
-        setError(data?.error?.message ?? fnErr?.message ?? 'Receipt could not be verified.');
+        setError(await extractEdgeFunctionError(fnErr, data, 'Receipt could not be verified.'));
         return;
       }
       setResult(data as VerifiedReceiptResult);

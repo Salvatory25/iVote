@@ -20,6 +20,7 @@ import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LanguageSwitcher } from '@/components/navigation/LanguageSwitcher';
 import { supabase } from '@/lib/supabase';
+import { extractEdgeFunctionError } from '@/lib/edgeErrors';
 import { formatDateTime } from '@/lib/utils';
 
 interface PublicCandidate {
@@ -124,7 +125,7 @@ export function PublicVotingPage() {
         });
         if (!active) return;
         if (error || fnData?.error) {
-          setLoadError(fnData?.error?.message ?? error?.message ?? 'Could not load election.');
+          setLoadError(await extractEdgeFunctionError(error, fnData, 'Could not load election.'));
           setStage('error');
           return;
         }
@@ -191,7 +192,7 @@ export function PublicVotingPage() {
         },
       });
       if (error || res?.error) {
-        toast.error(res?.error?.message ?? error?.message ?? 'Verification request failed');
+        toast.error(await extractEdgeFunctionError(error, res, 'Verification request failed'));
         return;
       }
       setChallengeId(res.challenge_id);
@@ -228,7 +229,7 @@ export function PublicVotingPage() {
         },
       });
       if (verifyErr || verifyRes?.error) {
-        toast.error(verifyRes?.error?.message ?? verifyErr?.message ?? 'Invalid verification code');
+        toast.error(await extractEdgeFunctionError(verifyErr, verifyRes, 'Invalid verification code'));
         return;
       }
 
@@ -289,7 +290,13 @@ export function PublicVotingPage() {
         }
       );
       if (credErr || credRes?.error) {
-        toast.error(credRes?.error?.message ?? credErr?.message ?? 'Voting session expired. Please verify again.');
+        toast.error(
+          await extractEdgeFunctionError(
+            credErr,
+            credRes,
+            'Voting session expired. Please verify again.'
+          )
+        );
         return;
       }
 
@@ -313,7 +320,7 @@ export function PublicVotingPage() {
       });
 
       if (error || res?.error) {
-        toast.error(res?.error?.message ?? error?.message ?? 'Ballot submission failed');
+        toast.error(await extractEdgeFunctionError(error, res, 'Ballot submission failed'));
         return;
       }
 
