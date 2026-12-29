@@ -93,7 +93,7 @@ export function PositionsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Election Positions"
-        description="Configure contested seats, maximum selections per ballot, and abstention policies."
+        description="Set up election positions, how many candidates voters can pick, and whether voters can skip a position."
       />
 
       <Card>
@@ -172,7 +172,7 @@ export function PositionsPage() {
                   checked={allowAbstention}
                   onChange={(e) => setAllowAbstention(e.target.checked)}
                 />
-                Allow Abstention
+                Voters can skip this position
               </label>
             </form>
           )}
@@ -243,7 +243,7 @@ export function PositionsPage() {
                         <div className="flex flex-wrap gap-1.5">
                           <Badge variant="neutral">Max {p.max_selections}</Badge>
                           <Badge variant={p.allow_abstention ? 'primary' : 'neutral'}>
-                            {p.allow_abstention ? 'Abstention OK' : 'No Abstention'}
+                            {p.allow_abstention ? 'Can Skip' : 'Must Vote'}
                           </Badge>
                         </div>
                       </td>

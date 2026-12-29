@@ -492,7 +492,7 @@ export function CreateElectionWizardPage() {
 
               <div className="grid gap-3 sm:grid-cols-2">
                 {[
-                  ['Permit Abstention', allowAbstention, setAllowAbstention],
+                  ['Allow Skipping a Position', allowAbstention, setAllowAbstention],
                   ['Allow Skipping Positions', allowSkipPosition, setAllowSkipPosition],
                   ['Require Ballot Review Before Submit', allowBallotReview, setAllowBallotReview],
                   ['Allow Candidate Withdrawal Before Open', allowWithdrawal, setAllowWithdrawal],

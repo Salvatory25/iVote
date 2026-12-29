@@ -287,7 +287,7 @@ export function ElectionWorkspacePage() {
         Election: election.title,
         Reference: election.reference_code,
         Position: pos?.title ?? r.position_id,
-        Candidate: r.is_abstention_row ? 'Abstentions' : (cand?.full_name ?? r.candidate_id),
+        Candidate: r.is_abstention_row ? 'Skipped / No Vote' : (cand?.full_name ?? r.candidate_id),
         Votes: r.vote_count,
         Percentage: `${r.percentage}%`,
         Outcome: r.is_winner ? 'Winner' : r.is_tie ? 'Tie' : '',

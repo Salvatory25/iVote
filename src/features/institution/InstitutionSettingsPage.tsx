@@ -228,9 +228,9 @@ export function InstitutionSettingsPage() {
                     onChange={(e) => setDefaultAbstention(e.target.checked)}
                   />
                   <span>
-                    <strong className="block">Permit Abstention by Default</strong>
+                    <strong className="block">Allow Skipping Positions by Default</strong>
                     <span className="text-xs text-ink-secondary">
-                      Allows voters to explicitly abstain on a position.
+                      Lets voters choose to skip a position if they do not wish to vote for any candidate.
                     </span>
                   </span>
                 </label>

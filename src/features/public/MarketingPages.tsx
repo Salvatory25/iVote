@@ -45,7 +45,7 @@ export function AboutPage() {
 export function FeaturesPage() {
   const modules = [
     ['Multi-Tenant Architecture', 'Strict institutional isolation protecting every organization’s voters, elections, candidates, and audit logs.'],
-    ['7-Step Election Wizard', 'Configure schedules, timezone rules, voting methods, abstentions, tie-handling rules, positions, candidates, and eligible voter groups.'],
+    ['7-Step Election Wizard', 'Configure schedules, timezone rules, voting methods, skip-position options, tie-handling rules, positions, candidates, and eligible voter groups.'],
     ['Bulk Voter Import', 'Upload CSV or XLSX registers with duplicate detection, missing-field validation, preview, and structured error reporting.'],
     ['Configurable OTP Verification', 'Email OTP plus institution-configurable SMS providers and Sender IDs with attempt limits, expiry, and resend cooldowns.'],
     ['Secure Voting Engine', 'Four-boundary architecture with RFC 9474 blind-signed single-use credentials and an append-only encrypted ballot vault.'],
