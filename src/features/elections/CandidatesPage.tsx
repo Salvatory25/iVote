@@ -18,6 +18,7 @@ import {
   fetchInstitutionCandidates,
   fetchInstitutionElections,
   fetchInstitutionPositions,
+  updateCandidatePhoto,
   updateCandidateStatus,
   type CandidateRow,
 } from './api';
@@ -126,13 +127,19 @@ export function CandidatesPage() {
       if (!activeFormElection || !targetPos) {
         throw new Error('Select an election and position first.');
       }
+      if (!photoUrl.trim()) {
+        throw new Error('Please choose a candidate photo from your device before adding.');
+      }
+      if (runningMateName.trim() && !runningMatePhoto.trim()) {
+        throw new Error('Please choose a photo for the Running Mate from your device.');
+      }
       return createCandidate({
         institution_id: institutionId!,
         election_id: activeFormElection,
         position_id: targetPos,
         full_name: fullName.trim(),
         registration_number: regNo.trim() || null,
-        photo_url: photoUrl.trim() || null,
+        photo_url: photoUrl.trim(),
         running_mate_name: runningMateName.trim() || null,
         running_mate_reg_number: runningMateReg.trim() || null,
         running_mate_photo_url: runningMatePhoto.trim() || null,
@@ -163,6 +170,32 @@ export function CandidatesPage() {
     },
     onError: (err: Error) => toast.error(err.message),
   });
+
+  const handleRowPhotoUpload = async (candidateId: string, file: File) => {
+    if (!institutionId) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      toast.error('Please choose a JPG, PNG, or WebP image from your device.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Photo must be 5 MB or smaller.');
+      return;
+    }
+    try {
+      const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const path = `${institutionId}/${candidateId}-${Date.now()}.${ext}`;
+      const { error } = await supabase.storage
+        .from('candidate-photos')
+        .upload(path, file, { upsert: true, contentType: file.type });
+      if (error) throw error;
+      const { data: pub } = supabase.storage.from('candidate-photos').getPublicUrl(path);
+      await updateCandidatePhoto({ candidateId, photoUrl: pub.publicUrl });
+      toast.success('Candidate photo updated');
+      void queryClient.invalidateQueries({ queryKey: ['institution', institutionId, 'candidates'] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Photo upload failed');
+    }
+  };
 
   if (!institutionId) {
     return <Alert variant="info">Select an active institution to manage candidates.</Alert>;
@@ -247,7 +280,7 @@ export function CandidatesPage() {
                 <Input id="c-reg" value={regNo} onChange={(e) => setRegNo(e.target.value)} />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="c-photo-file">Candidate Photo (Choose from Device)</Label>
+                <Label htmlFor="c-photo-file">Candidate Photo * (Required for all positions)</Label>
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border-subtle bg-surface-page px-3.5 py-2 text-xs font-medium text-ink-primary hover:bg-surface-muted">
                     <Upload className="h-3.5 w-3.5 text-brand-primary" />
@@ -315,7 +348,9 @@ export function CandidatesPage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="c-mate-photo-file">Running Mate Photo (Optional)</Label>
+                    <Label htmlFor="c-mate-photo-file">
+                      Running Mate Photo {runningMateName.trim() ? '* (Required)' : '(Optional)'}
+                    </Label>
                     <div className="flex items-center gap-2">
                       <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border-subtle bg-white px-3 py-2 text-xs font-medium hover:bg-surface-muted">
                         <Upload className="h-3.5 w-3.5" />
@@ -400,16 +435,40 @@ export function CandidatesPage() {
                   return (
                     <tr key={c.id}>
                       <td className="px-4 py-3.5">
-                        <p className="font-medium text-ink-primary">
-                          {c.full_name}
-                          {c.running_mate_name ? (
-                            <span className="text-brand-primary"> &amp; {c.running_mate_name} (Vice)</span>
-                          ) : null}
-                        </p>
-                        <p className="text-xs text-ink-secondary">
-                          {c.registration_number ? `${c.registration_number} • ` : ''}
-                          {c.manifesto || 'No manifesto added'}
-                        </p>
+                        <div className="flex items-center gap-3">
+                          <div className="flex -space-x-2 shrink-0">
+                            {c.photo_url ? (
+                              <img
+                                src={c.photo_url}
+                                alt={c.full_name}
+                                className="h-10 w-10 rounded-lg border border-border-subtle object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-dashed border-amber-400 bg-amber-50 text-[10px] font-semibold text-amber-800">
+                                No Pic
+                              </div>
+                            )}
+                            {c.running_mate_photo_url ? (
+                              <img
+                                src={c.running_mate_photo_url}
+                                alt={c.running_mate_name ?? 'Running Mate'}
+                                className="h-10 w-10 rounded-lg border-2 border-white object-cover"
+                              />
+                            ) : null}
+                          </div>
+                          <div>
+                            <p className="font-medium text-ink-primary">
+                              {c.full_name}
+                              {c.running_mate_name ? (
+                                <span className="text-brand-primary"> &amp; {c.running_mate_name} (Vice)</span>
+                              ) : null}
+                            </p>
+                            <p className="text-xs text-ink-secondary">
+                              {c.registration_number ? `${c.registration_number} • ` : ''}
+                              {c.manifesto || 'No manifesto added'}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-3.5 text-xs text-ink-secondary">
                         <p className="font-medium text-ink-primary">
@@ -422,6 +481,20 @@ export function CandidatesPage() {
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="flex justify-end gap-2">
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border-subtle bg-surface-page px-2.5 py-1.5 text-xs font-medium text-ink-primary hover:bg-surface-muted">
+                            <Upload className="h-3.5 w-3.5 text-brand-primary" />
+                            <span>{c.photo_url ? 'Change Photo' : 'Add Photo'}</span>
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) void handleRowPhotoUpload(c.id, file);
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
                           {c.status !== 'approved' ? (
                             <Button
                               size="sm"

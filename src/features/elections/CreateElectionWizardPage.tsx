@@ -240,6 +240,14 @@ export function CreateElectionWizardPage() {
       toast.error('Enter candidate full name');
       return;
     }
+    if (!candPhoto.trim()) {
+      toast.error('Please choose a candidate photo from your device before adding.');
+      return;
+    }
+    if (candMateName.trim() && !candMatePhoto.trim()) {
+      toast.error('Please choose a photo for the Running Mate from your device.');
+      return;
+    }
     const targetPos = candPosId || positions[0]?.tempId;
     if (!targetPos) {
       toast.error('Create at least one position first');
@@ -626,7 +634,7 @@ export function CreateElectionWizardPage() {
                   <Input value={candReg} onChange={(e) => setCandReg(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Candidate Photo (Choose from Device)</Label>
+                  <Label>Candidate Photo * (Required for all positions)</Label>
                   <div className="flex items-center gap-3">
                     <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border-subtle bg-white px-3 py-2 text-xs font-medium text-ink-primary hover:bg-surface-muted">
                       <Upload className="h-3.5 w-3.5 text-brand-primary" />
@@ -667,7 +675,9 @@ export function CreateElectionWizardPage() {
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Running Mate Photo (Optional — Choose from Device)</Label>
+                  <Label>
+                    Running Mate Photo {candMateName.trim() ? '* (Required)' : '(Optional — Choose from Device)'}
+                  </Label>
                   <div className="flex items-center gap-3">
                     <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border-subtle bg-white px-3 py-2 text-xs font-medium text-ink-primary hover:bg-surface-muted">
                       <Upload className="h-3.5 w-3.5 text-brand-primary" />
@@ -729,14 +739,23 @@ export function CreateElectionWizardPage() {
                     const pos = positions.find((p) => p.tempId === c.positionTempId);
                     return (
                       <div key={c.tempId} className="flex items-center justify-between px-4 py-3 text-sm">
-                        <div>
-                          <p className="font-medium text-ink-primary">
-                            {c.full_name}
-                            {c.running_mate_name ? ` & ${c.running_mate_name} (Vice)` : ''}
-                          </p>
-                          <p className="text-xs text-ink-secondary">
-                            {pos?.title ?? 'Position'} {c.registration_number ? `• ${c.registration_number}` : ''}
-                          </p>
+                        <div className="flex items-center gap-3">
+                          {c.photo_url ? (
+                            <img
+                              src={c.photo_url}
+                              alt={c.full_name}
+                              className="h-10 w-10 rounded-lg border border-border-subtle object-cover"
+                            />
+                          ) : null}
+                          <div>
+                            <p className="font-medium text-ink-primary">
+                              {c.full_name}
+                              {c.running_mate_name ? ` & ${c.running_mate_name} (Vice)` : ''}
+                            </p>
+                            <p className="text-xs text-ink-secondary">
+                              {pos?.title ?? 'Position'} {c.registration_number ? `• ${c.registration_number}` : ''}
+                            </p>
+                          </div>
                         </div>
                         <Button
                           type="button"

@@ -437,6 +437,18 @@ export async function updateCandidateStatus(params: {
   if (error) throw error;
 }
 
+export async function updateCandidatePhoto(params: {
+  candidateId: string;
+  photoUrl: string;
+}): Promise<void> {
+  assertConfigured();
+  const { error } = await supabase
+    .from('candidates')
+    .update({ photo_url: params.photoUrl })
+    .eq('id', params.candidateId);
+  if (error) throw error;
+}
+
 export async function syncElectionEligibleVoters(
   institutionId: string,
   electionId: string,
