@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { toast } from 'sonner';
+import { BrandLogo } from '@/components/navigation/BrandLogo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -96,7 +97,14 @@ export function LoginPage() {
       headline="Every Vote Matters. Every Voice Counts."
       subtext="Sign in to manage institutional elections, monitor live voter turnout, tally verified results, or access your portal."
       maxWidth="md"
+      leftLogoMode="none"
     >
+      <div className="mb-6 flex justify-center">
+        <Link to="/" aria-label="iVote Home">
+          <BrandLogo size="lg" />
+        </Link>
+      </div>
+
       <div className="rounded-2xl border border-border-subtle bg-white p-6 shadow-sm sm:p-8">
         <div className="mb-6">
           <h2 className="text-2xl font-bold tracking-tight text-ink-primary">

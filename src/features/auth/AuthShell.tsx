@@ -9,6 +9,8 @@ interface AuthShellProps {
   headline: string;
   subtext: string;
   maxWidth?: 'md' | 'xl';
+  /** Controls where the white logo appears in the left dark panel */
+  leftLogoMode?: 'top' | 'above-badge' | 'none';
   children: ReactNode;
 }
 
@@ -17,6 +19,7 @@ export function AuthShell({
   headline,
   subtext,
   maxWidth = 'md',
+  leftLogoMode = 'top',
   children,
 }: AuthShellProps) {
   return (
@@ -35,9 +38,13 @@ export function AuthShell({
         />
 
         <div className="relative z-10 flex items-center justify-between">
-          <Link to="/" aria-label="iVote Home">
-            <BrandLogo inverted size="md" />
-          </Link>
+          {leftLogoMode === 'top' ? (
+            <Link to="/" aria-label="iVote Home">
+              <BrandLogo inverted size="lg" />
+            </Link>
+          ) : (
+            <div />
+          )}
           <Link
             to="/"
             className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-white/90 transition-colors hover:bg-white/20"
@@ -47,7 +54,15 @@ export function AuthShell({
           </Link>
         </div>
 
-        <div className="relative z-10 my-auto py-10">
+        <div className="relative z-10 my-auto py-8">
+          {leftLogoMode === 'above-badge' ? (
+            <div className="mb-6">
+              <Link to="/" aria-label="iVote Home" className="inline-block">
+                <BrandLogo inverted size="lg" />
+              </Link>
+            </div>
+          ) : null}
+
           <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-accent px-3 py-1 text-xs font-bold uppercase tracking-wider text-brand-primary">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             {badge}

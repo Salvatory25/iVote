@@ -10,7 +10,11 @@ export function BrandLogo({
   className?: string;
 }) {
   const imgHeight =
-    size === 'sm' ? 'h-8' : size === 'lg' ? 'h-12' : 'h-10';
+    size === 'sm'
+      ? 'h-10 sm:h-11'
+      : size === 'lg'
+        ? 'h-16 sm:h-20'
+        : 'h-12 sm:h-14';
 
   return (
     <span className={cn('inline-flex items-center select-none', className)}>

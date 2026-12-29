@@ -124,6 +124,7 @@ export function RegisterPage() {
       headline="Launch Trusted Digital Elections in Minutes."
       subtext="Create your dedicated institutional workspace for universities, colleges, SACCOs, associations, and corporate boards."
       maxWidth="xl"
+      leftLogoMode="above-badge"
     >
       <div className="rounded-2xl border border-border-subtle bg-white p-6 shadow-sm sm:p-8">
         <div className="mb-6">
