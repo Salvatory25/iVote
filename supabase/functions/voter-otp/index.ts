@@ -94,38 +94,46 @@ async function sendEmailOtp(params: {
   const html = buildOtpEmailHtml(params);
   const displayFromName = params.fromName || `${params.institutionName} Elections`;
 
-  // 1. Resend API (preferred for Primary Inbox when a verified custom domain is configured)
-  const apiKey = Deno.env.get('IVOTE_EMAIL_API_KEY');
-  const defaultFrom = Deno.env.get('IVOTE_EMAIL_FROM');
-  if (apiKey && defaultFrom) {
-    const fromHeader = defaultFrom.includes('<')
-      ? defaultFrom
-      : `${displayFromName} <${defaultFrom}>`;
+  // 1. Resend API (preferred when a valid Resend key + verified custom domain are configured)
+  const apiKey = Deno.env.get('IVOTE_EMAIL_API_KEY')?.trim();
+  const defaultFrom = Deno.env.get('IVOTE_EMAIL_FROM')?.trim();
+  let resendError: string | undefined;
 
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: fromHeader,
-        to: [params.to],
-        subject,
-        text,
-        html,
-      }),
-    });
-    if (!res.ok) {
+  if (apiKey && defaultFrom) {
+    try {
+      const fromHeader = defaultFrom.includes('<')
+        ? defaultFrom
+        : `${displayFromName} <${defaultFrom}>`;
+
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: fromHeader,
+          to: [params.to],
+          subject,
+          text,
+          html,
+        }),
+      });
+      if (res.ok) {
+        return { ok: true };
+      }
       const errText = await res.text().catch(() => '');
-      return { ok: false, errorMessage: `Email API HTTP ${res.status}: ${errText}` };
+      resendError = `Email API HTTP ${res.status}: ${errText}`;
+      console.error('Resend failed, attempting Gmail SMTP fallback:', resendError);
+    } catch (err) {
+      resendError = err instanceof Error ? err.message : 'Resend request failed';
+      console.error('Resend exception, attempting Gmail SMTP fallback:', resendError);
     }
-    return { ok: true };
   }
 
-  // 2. Gmail SMTP (ivotesystemtz@gmail.com + Google App Password)
-  const gmailUser = Deno.env.get('GMAIL_USER');
-  const gmailPass = Deno.env.get('GMAIL_APP_PASSWORD');
+  // 2. Gmail SMTP (ivotesystemtz@gmail.com + Google App Password) — primary or automatic fallback
+  const gmailUser = Deno.env.get('GMAIL_USER')?.trim();
+  const gmailPass = Deno.env.get('GMAIL_APP_PASSWORD')?.trim();
   if (gmailUser && gmailPass) {
     try {
       const transporter = nodemailer.createTransport({
@@ -153,7 +161,7 @@ async function sendEmailOtp(params: {
     }
   }
 
-  return { ok: false, errorMessage: 'No email provider credentials configured yet' };
+  return { ok: false, errorMessage: resendError ?? 'No email provider credentials configured yet' };
 }
 
 function normalizePhoneDigits(phone: string): string {
