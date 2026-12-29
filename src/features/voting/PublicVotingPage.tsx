@@ -121,6 +121,10 @@ export function PublicVotingPage() {
 
   // Volatile in-memory verification token (never persisted to browser storage)
   const [verificationToken, setVerificationToken] = useState<string | null>(null);
+  const [issuedCredential, setIssuedCredential] = useState<{
+    token: string;
+    signature: string;
+  } | null>(null);
   const [countdownText, setCountdownText] = useState<string>('');
 
   // Step 3: Selections (volatile memory only)
@@ -292,27 +296,35 @@ export function PublicVotingPage() {
   };
 
   const handleSubmitBallot = async () => {
-    if (!data || !verificationToken) return;
+    if (!data || (!verificationToken && !issuedCredential)) return;
     setSubmittingBallot(true);
     try {
-      const { data: credRes, error: credErr } = await supabase.functions.invoke(
-        'issue-voting-credential',
-        {
-          body: {
-            election_id: data.election.id,
-            verification_token: verificationToken,
-          },
-        }
-      );
-      if (credErr || credRes?.error) {
-        toast.error(
-          await extractEdgeFunctionError(
-            credErr,
-            credRes,
-            'Your session timed out or you have already voted.'
-          )
+      let cred = issuedCredential;
+      if (!cred) {
+        const { data: credRes, error: credErr } = await supabase.functions.invoke(
+          'issue-voting-credential',
+          {
+            body: {
+              election_id: data.election.id,
+              verification_token: verificationToken,
+            },
+          }
         );
-        return;
+        if (credErr || credRes?.error) {
+          toast.error(
+            await extractEdgeFunctionError(
+              credErr,
+              credRes,
+              'Your session timed out or you have already voted.'
+            )
+          );
+          return;
+        }
+        cred = {
+          token: credRes.credential_token,
+          signature: credRes.credential_signature,
+        };
+        setIssuedCredential(cred);
       }
 
       const payloadSelections = data.positions.map((pos) => {
@@ -327,8 +339,8 @@ export function PublicVotingPage() {
       const { data: res, error } = await supabase.functions.invoke('submit-ballot', {
         body: {
           election_id: data.election.id,
-          credential_token: credRes.credential_token,
-          credential_signature: credRes.credential_signature,
+          credential_token: cred.token,
+          credential_signature: cred.signature,
           selections: payloadSelections,
         },
       });
@@ -339,6 +351,7 @@ export function PublicVotingPage() {
       }
 
       setVerificationToken(null);
+      setIssuedCredential(null);
       setSelections({});
       setReceipt({
         election_reference: res.election_reference,

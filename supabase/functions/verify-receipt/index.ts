@@ -25,15 +25,14 @@ Deno.serve(async (req: Request) => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-    const vaultClient = createClient(supabaseUrl, serviceRoleKey, {
-      db: { schema: 'ballot_vault' },
-    });
+    const admin = createClient(supabaseUrl, serviceRoleKey);
 
-    const { data: ballot } = await vaultClient
-      .from('encrypted_ballots')
-      .select('election_id, receipt_code, submitted_at, entry_hash')
-      .eq('receipt_code', receiptCode)
-      .maybeSingle();
+    const { data: ballotRows, error: ballotErr } = await admin.rpc('vault_verify_receipt', {
+      p_receipt_code: receiptCode,
+    });
+    if (ballotErr) throw ballotErr;
+
+    const ballot = Array.isArray(ballotRows) ? ballotRows[0] : ballotRows;
 
     if (!ballot) {
       return errorResponse(
@@ -43,7 +42,6 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const admin = createClient(supabaseUrl, serviceRoleKey);
     const { data: election } = await admin
       .from('elections')
       .select('reference_code, title, status, institutions(name)')

@@ -113,17 +113,9 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const vaultClient = createClient(supabaseUrl, serviceRoleKey, {
-      db: { schema: 'ballot_vault' },
-    });
-
-    const [{ data: ballots }, { data: keys }, { data: positions }, { data: candidates }, { count: eligibleCount }] =
+    const [{ data: ballots, error: ballotsErr }, { data: keys }, { data: positions }, { data: candidates }, { count: eligibleCount }] =
       await Promise.all([
-        vaultClient
-          .from('encrypted_ballots')
-          .select('sequence_no, ciphertext, iv, auth_tag, receipt_code, previous_hash, entry_hash')
-          .eq('election_id', election.id)
-          .order('sequence_no', { ascending: true }),
+        admin.rpc('vault_fetch_ballots', { p_election_id: election.id }),
         admin
           .from('election_signing_keys')
           .select('encrypted_ballot_key')
@@ -144,6 +136,8 @@ Deno.serve(async (req: Request) => {
           .eq('election_id', election.id)
           .eq('is_eligible', true),
       ]);
+
+    if (ballotsErr) throw ballotsErr;
 
     const ballotList = ballots ?? [];
     let expectedPrev = 'GENESIS';

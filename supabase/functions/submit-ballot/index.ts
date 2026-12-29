@@ -139,41 +139,8 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // 3. Atomically redeem the single-use credential in ballot_vault.credential_redemptions
-    const vaultClient = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-      { db: { schema: 'ballot_vault' } }
-    );
-
+    // 3 & 4. Encrypt canonical ballot & atomically redeem token + append hash-chained ballot via service_role RPC
     const tokenHash = await sha256Hex(token);
-    const { error: redeemErr } = await vaultClient.from('credential_redemptions').insert({
-      election_id: election.id,
-      token_hash: tokenHash,
-    });
-
-    if (redeemErr) {
-      if (redeemErr.code === '23505') {
-        return errorResponse(
-          'TOKEN_ALREADY_REDEEMED',
-          'This voting credential has already been used to cast a ballot.',
-          409
-        );
-      }
-      throw redeemErr;
-    }
-
-    // 4. Encrypt canonical ballot & append to hash-chained ballot_vault.encrypted_ballots
-    const { data: latestBallot } = await vaultClient
-      .from('encrypted_ballots')
-      .select('sequence_no, entry_hash')
-      .eq('election_id', election.id)
-      .order('sequence_no', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    const nextSeq = Number(latestBallot?.sequence_no ?? 0) + 1;
-    const previousHash = latestBallot?.entry_hash ?? 'GENESIS';
     const receiptCode = generateReceiptCode();
 
     const canonicalPayload = JSON.stringify({
@@ -186,27 +153,29 @@ Deno.serve(async (req: Request) => {
       canonicalPayload
     );
 
-    const entryHash = await sha256Hex(
-      `${previousHash}|${election.id}|${nextSeq}|${ciphertext}|${receiptCode}`
-    );
+    const { data: storedRows, error: storeErr } = await admin.rpc('vault_submit_ballot', {
+      p_institution_id: election.institution_id,
+      p_election_id: election.id,
+      p_token_hash: tokenHash,
+      p_ciphertext: ciphertext,
+      p_iv: iv,
+      p_auth_tag: authTag,
+      p_receipt_code: receiptCode,
+    });
 
-    const { data: stored, error: storeErr } = await vaultClient
-      .from('encrypted_ballots')
-      .insert({
-        institution_id: election.institution_id,
-        election_id: election.id,
-        sequence_no: nextSeq,
-        ciphertext,
-        iv,
-        auth_tag: authTag,
-        receipt_code: receiptCode,
-        previous_hash: previousHash,
-        entry_hash: entryHash,
-      })
-      .select('receipt_code, submitted_at, entry_hash')
-      .single();
+    if (storeErr) {
+      if (storeErr.code === '23505') {
+        return errorResponse(
+          'TOKEN_ALREADY_REDEEMED',
+          'This voting credential has already been used to cast a ballot.',
+          409
+        );
+      }
+      throw storeErr;
+    }
 
-    if (storeErr || !stored) throw storeErr ?? new Error('Failed to store encrypted ballot');
+    const stored = Array.isArray(storedRows) ? storedRows[0] : storedRows;
+    if (!stored) throw new Error('Failed to store encrypted ballot');
 
     // Return receipt WITHOUT any candidate choices!
     return jsonResponse(
