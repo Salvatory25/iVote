@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Check, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Plus, Trash2, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { supabase } from '@/lib/supabase';
 import { PageHeader } from '@/components/navigation/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -92,10 +93,46 @@ export function CreateElectionWizardPage() {
   const [candPosId, setCandPosId] = useState('pos-1');
   const [candName, setCandName] = useState('');
   const [candMateName, setCandMateName] = useState('');
+  const [candMatePhoto, setCandMatePhoto] = useState('');
   const [candReg, setCandReg] = useState('');
   const [candPhoto, setCandPhoto] = useState('');
+  const [uploadingCandPhoto, setUploadingCandPhoto] = useState(false);
+  const [uploadingMatePhoto, setUploadingMatePhoto] = useState(false);
   const [candBio, setCandBio] = useState('');
   const [candManifesto, setCandManifesto] = useState('');
+
+  const uploadCandidateFile = async (
+    file: File,
+    prefix: 'cand' | 'mate',
+    onUrl: (url: string) => void,
+    setBusy: (busy: boolean) => void
+  ) => {
+    if (!institutionId) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      toast.error('Please choose a JPG, PNG, or WebP image from your device.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image must be 5 MB or smaller.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const path = `${institutionId}/${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error } = await supabase.storage
+        .from('candidate-photos')
+        .upload(path, file, { upsert: false, contentType: file.type });
+      if (error) throw error;
+      const { data: pub } = supabase.storage.from('candidate-photos').getPublicUrl(path);
+      onUrl(pub.publicUrl);
+      toast.success('Photo uploaded from device');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Photo upload failed');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   // Step 6: Eligible Voters
   const votersQuery = useQuery({
@@ -215,6 +252,7 @@ export function CreateElectionWizardPage() {
         positionTempId: targetPos,
         full_name: candName.trim(),
         running_mate_name: candMateName.trim() || undefined,
+        running_mate_photo_url: candMatePhoto.trim() || undefined,
         registration_number: candReg.trim(),
         photo_url: candPhoto.trim(),
         short_bio: candBio.trim(),
@@ -223,6 +261,7 @@ export function CreateElectionWizardPage() {
     ]);
     setCandName('');
     setCandMateName('');
+    setCandMatePhoto('');
     setCandReg('');
     setCandPhoto('');
     setCandBio('');
@@ -586,9 +625,87 @@ export function CreateElectionWizardPage() {
                   <Label>Registration / Member No. (Optional)</Label>
                   <Input value={candReg} onChange={(e) => setCandReg(e.target.value)} />
                 </div>
-                <div className="space-y-1">
-                  <Label>Photograph URL (Optional)</Label>
-                  <Input value={candPhoto} onChange={(e) => setCandPhoto(e.target.value)} placeholder="https://..." />
+                <div className="space-y-1.5">
+                  <Label>Candidate Photo (Choose from Device)</Label>
+                  <div className="flex items-center gap-3">
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border-subtle bg-white px-3 py-2 text-xs font-medium text-ink-primary hover:bg-surface-muted">
+                      <Upload className="h-3.5 w-3.5 text-brand-primary" />
+                      <span>{uploadingCandPhoto ? 'Uploading...' : candPhoto ? 'Change Photo' : 'Choose Photo'}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        disabled={uploadingCandPhoto}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            void uploadCandidateFile(file, 'cand', setCandPhoto, setUploadingCandPhoto);
+                          }
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    {candPhoto ? (
+                      <div className="flex items-center gap-2">
+                        <img
+                          src={candPhoto}
+                          alt="Candidate preview"
+                          className="h-10 w-10 rounded-md border border-border-subtle object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setCandPhoto('')}
+                          className="rounded p-1 text-ink-secondary hover:bg-surface-muted hover:text-status-error"
+                          aria-label="Remove candidate photo"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-ink-muted">JPG, PNG, or WebP (max 5 MB)</span>
+                    )}
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Running Mate Photo (Optional — Choose from Device)</Label>
+                  <div className="flex items-center gap-3">
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border-subtle bg-white px-3 py-2 text-xs font-medium text-ink-primary hover:bg-surface-muted">
+                      <Upload className="h-3.5 w-3.5 text-brand-primary" />
+                      <span>{uploadingMatePhoto ? 'Uploading...' : candMatePhoto ? 'Change Photo' : 'Choose Photo'}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        disabled={uploadingMatePhoto}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            void uploadCandidateFile(file, 'mate', setCandMatePhoto, setUploadingMatePhoto);
+                          }
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    {candMatePhoto ? (
+                      <div className="flex items-center gap-2">
+                        <img
+                          src={candMatePhoto}
+                          alt="Running mate preview"
+                          className="h-10 w-10 rounded-md border border-border-subtle object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setCandMatePhoto('')}
+                          className="rounded p-1 text-ink-secondary hover:bg-surface-muted hover:text-status-error"
+                          aria-label="Remove running mate photo"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-ink-muted">Optional joint-ticket photo</span>
+                    )}
+                  </div>
                 </div>
                 <div className="space-y-1 sm:col-span-2">
                   <Label>Short Bio / Manifesto</Label>

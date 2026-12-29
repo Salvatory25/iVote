@@ -247,11 +247,11 @@ export function CandidatesPage() {
                 <Input id="c-reg" value={regNo} onChange={(e) => setRegNo(e.target.value)} />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="c-photo-file">Candidate Photograph (JPG / PNG / WebP, max 5 MB)</Label>
+                <Label htmlFor="c-photo-file">Candidate Photo (Choose from Device)</Label>
                 <div className="flex flex-wrap items-center gap-3">
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border-subtle bg-surface-page px-3 py-2 text-xs font-medium text-ink-primary hover:bg-surface-muted">
-                    <Upload className="h-3.5 w-3.5" />
-                    <span>{uploadingPhoto ? 'Uploading...' : 'Upload Photo'}</span>
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border-subtle bg-surface-page px-3.5 py-2 text-xs font-medium text-ink-primary hover:bg-surface-muted">
+                    <Upload className="h-3.5 w-3.5 text-brand-primary" />
+                    <span>{uploadingPhoto ? 'Uploading...' : photoUrl ? 'Change Photo' : 'Choose Photo from Device'}</span>
                     <input
                       id="c-photo-file"
                       type="file"
@@ -262,20 +262,23 @@ export function CandidatesPage() {
                     />
                   </label>
                   {photoUrl ? (
-                    <img
-                      src={photoUrl}
-                      alt="Candidate preview"
-                      className="h-10 w-10 rounded-md border border-border-subtle object-cover"
-                    />
-                  ) : null}
-                  <Input
-                    id="c-photo"
-                    type="url"
-                    value={photoUrl}
-                    onChange={(e) => setPhotoUrl(e.target.value)}
-                    placeholder="Or paste image URL (https://...)"
-                    className="flex-1"
-                  />
+                    <div className="flex items-center gap-2">
+                      <img
+                        src={photoUrl}
+                        alt="Candidate preview"
+                        className="h-11 w-11 rounded-md border border-border-subtle object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setPhotoUrl('')}
+                        className="text-xs font-medium text-status-error hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="text-xs text-ink-muted">JPG, PNG, or WebP (max 5 MB)</span>
+                  )}
                 </div>
               </div>
               <div className="space-y-1.5 sm:col-span-2">

@@ -212,16 +212,6 @@ export function InstitutionProfilePage() {
               />
 
               <div className="grid gap-4 sm:grid-cols-3">
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="prof-logo">Institution Logo URL (auto-filled on upload)</Label>
-                <Input
-                  id="prof-logo"
-                  type="url"
-                  value={logoUrl}
-                  onChange={(e) => setLogoUrl(e.target.value)}
-                  placeholder="https://..."
-                />
-              </div>
               <div className="space-y-1.5">
                 <Label htmlFor="prof-color">Brand Accent Color</Label>
                 <div className="flex items-center gap-2">
