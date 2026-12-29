@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { BrandLogo } from '@/components/navigation/BrandLogo';
 import { LanguageSwitcher } from '@/components/navigation/LanguageSwitcher';
 import { ElectionResultsVisual } from '@/components/charts/ElectionResultsVisual';
+import { CandidatePosterCard } from '@/components/elections/CandidatePosterCard';
 import { supabase } from '@/lib/supabase';
 import { extractEdgeFunctionError } from '@/lib/edgeErrors';
 import { formatDateTime } from '@/lib/utils';
@@ -663,10 +664,9 @@ export function PublicVotingPage() {
                         {pos.description ? <CardDescription>{pos.description}</CardDescription> : null}
                       </CardHeader>
                       <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                           {pos.candidates.map((cand, cIdx) => {
                             const selected = sel.candidateIds.includes(cand.id);
-                            const hasRunningMate = Boolean(cand.running_mate_name);
                             return (
                               <button
                                 key={cand.id}
@@ -675,109 +675,48 @@ export function PublicVotingPage() {
                                 className={`group relative flex flex-col overflow-hidden rounded-2xl border text-left transition-all ${
                                   selected
                                     ? 'border-brand-primary bg-surface-muted ring-2 ring-brand-primary shadow-md'
-                                    : 'border-border-subtle bg-white hover:border-brand-primary/50 hover:shadow-sm'
+                                    : 'border-border-subtle bg-white hover:border-brand-primary/50 hover:shadow-md'
                                 }`}
                               >
-                                {/* Large, Unobstructed Portrait Frame (Full Clarity & Transparency) */}
-                                <div className="relative w-full overflow-hidden bg-surface-muted">
-                                  {hasRunningMate ? (
-                                    <div className="grid grid-cols-2 gap-0.5 bg-white">
-                                      <div className="relative h-56 w-full overflow-hidden bg-surface-muted sm:h-60">
-                                        {cand.photo_url ? (
-                                          <img
-                                            src={cand.photo_url}
-                                            alt={cand.full_name}
-                                            loading="lazy"
-                                            className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
-                                          />
-                                        ) : (
-                                          <div className="flex h-full w-full items-center justify-center bg-brand-primary text-2xl font-bold text-brand-accent">
-                                            {cand.full_name.slice(0, 2).toUpperCase()}
-                                          </div>
-                                        )}
-                                        <span className="absolute bottom-2 left-2 rounded bg-brand-navy/85 px-2 py-0.5 text-[10px] font-semibold text-white">
-                                          Candidate
-                                        </span>
-                                      </div>
-                                      <div className="relative h-56 w-full overflow-hidden bg-surface-muted sm:h-60">
-                                        {cand.running_mate_photo_url ? (
-                                          <img
-                                            src={cand.running_mate_photo_url}
-                                            alt={cand.running_mate_name ?? 'Vice'}
-                                            loading="lazy"
-                                            className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
-                                          />
-                                        ) : (
-                                          <div className="flex h-full w-full items-center justify-center bg-brand-navySoft text-2xl font-bold text-white">
-                                            {(cand.running_mate_name ?? 'VP').slice(0, 2).toUpperCase()}
-                                          </div>
-                                        )}
-                                        <span className="absolute bottom-2 left-2 rounded bg-brand-navy/85 px-2 py-0.5 text-[10px] font-semibold text-white">
-                                          Vice
-                                        </span>
-                                      </div>
-                                    </div>
-                                  ) : (
-                                    <div className="relative h-64 w-full overflow-hidden bg-surface-muted sm:h-72">
-                                      {cand.photo_url ? (
-                                        <img
-                                          src={cand.photo_url}
-                                          alt={cand.full_name}
-                                          loading="lazy"
-                                          className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
-                                        />
-                                      ) : (
-                                        <div className="flex h-full w-full items-center justify-center bg-brand-primary text-3xl font-bold text-brand-accent">
-                                          {cand.full_name.slice(0, 2).toUpperCase()}
-                                        </div>
-                                      )}
-                                    </div>
-                                  )}
-
-                                  {/* Ticket Number & Selection Pill Overlay */}
-                                  <span
-                                    className={`absolute left-3 top-3 inline-flex items-center rounded-lg px-2.5 py-1 font-mono text-xs font-bold shadow-sm ${
-                                      selected
-                                        ? 'bg-brand-primary text-brand-accent'
-                                        : 'bg-white/95 text-brand-primary'
-                                    }`}
-                                  >
-                                    #{cIdx + 1}
-                                  </span>
+                                {/* Auto-Filled Official Campaign & Ballot Poster Card */}
+                                <div className="relative w-full">
+                                  <CandidatePosterCard
+                                    compact
+                                    data={{
+                                      fullName: cand.full_name,
+                                      runningMateName: cand.running_mate_name,
+                                      photoUrl: cand.photo_url,
+                                      runningMatePhotoUrl: cand.running_mate_photo_url,
+                                      positionTitle: pos.title,
+                                      electionTitle: data.election.title,
+                                      institutionName: data.election.institution_name,
+                                      institutionLogoUrl: data.election.institution_logo_url,
+                                      ballotNumber: cIdx + 1,
+                                      registrationNumber: cand.registration_number,
+                                    }}
+                                  />
                                   {selected ? (
-                                    <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-brand-primary px-3 py-1 text-xs font-semibold text-white shadow-sm">
+                                    <span className="absolute right-3 top-14 z-30 inline-flex items-center gap-1 rounded-full bg-brand-primary px-3 py-1 text-xs font-semibold text-white shadow-md ring-2 ring-brand-accent">
                                       <CheckCircle2 className="h-3.5 w-3.5 text-brand-accent" />
                                       Selected
                                     </span>
                                   ) : null}
                                 </div>
 
-                                {/* Candidate Details & Action Footer */}
-                                <div className="flex flex-1 flex-col justify-between gap-3 p-4">
-                                  <div className="space-y-1">
-                                    <p className="text-base font-bold leading-snug text-ink-primary">
-                                      {cand.full_name}
+                                {/* Manifesto & Clear Tap-to-Choose Action Bar */}
+                                <div className="flex flex-1 flex-col justify-between gap-2.5 p-3.5">
+                                  {cand.manifesto ? (
+                                    <p className="line-clamp-2 text-xs leading-relaxed text-ink-secondary">
+                                      {cand.manifesto}
                                     </p>
-                                    {hasRunningMate ? (
-                                      <p className="text-sm font-semibold text-brand-primary">
-                                        &amp; {cand.running_mate_name}{' '}
-                                        <span className="font-normal text-ink-secondary">(Vice)</span>
-                                      </p>
-                                    ) : null}
-                                    {cand.registration_number ? (
-                                      <p className="font-mono text-xs text-ink-secondary">
-                                        {cand.registration_number}
-                                      </p>
-                                    ) : null}
-                                    {cand.manifesto ? (
-                                      <p className="line-clamp-3 pt-1 text-xs leading-relaxed text-ink-secondary">
-                                        {cand.manifesto}
-                                      </p>
-                                    ) : null}
-                                  </div>
+                                  ) : (
+                                    <p className="text-xs text-ink-muted">
+                                      Ballot Ticket #{cIdx + 1}
+                                    </p>
+                                  )}
 
                                   <div
-                                    className={`mt-1 flex items-center justify-center rounded-xl py-2 text-xs font-semibold transition-colors ${
+                                    className={`flex items-center justify-center rounded-xl py-2.5 text-xs font-bold transition-colors ${
                                       selected
                                         ? 'bg-brand-primary text-brand-accent'
                                         : 'bg-surface-muted text-brand-primary group-hover:bg-brand-primary group-hover:text-white'

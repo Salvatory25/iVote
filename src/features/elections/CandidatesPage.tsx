@@ -1,9 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Plus, Upload, UserCheck, XCircle } from 'lucide-react';
+import { CheckCircle2, Image as ImageIcon, Plus, Upload, UserCheck, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
 import { PageHeader } from '@/components/navigation/PageHeader';
+import {
+  CandidatePosterModal,
+  type CandidatePosterData,
+} from '@/components/elections/CandidatePosterCard';
+import { fetchInstitutionProfile } from '@/features/institution/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,6 +52,13 @@ export function CandidatesPage() {
   const [runningMatePhoto, setRunningMatePhoto] = useState('');
   const [uploadingMatePhoto, setUploadingMatePhoto] = useState(false);
   const [manifesto, setManifesto] = useState('');
+  const [posterPreview, setPosterPreview] = useState<CandidatePosterData | null>(null);
+
+  const profileQuery = useQuery({
+    queryKey: ['institution', institutionId, 'profile'],
+    queryFn: () => fetchInstitutionProfile(institutionId!),
+    enabled: Boolean(institutionId),
+  });
 
   const uploadImageToStorage = async (
     file: File,
@@ -480,7 +492,29 @@ export function CandidatesPage() {
                         <Badge variant={statusVariant[c.status]}>{c.status}</Badge>
                       </td>
                       <td className="px-4 py-3.5">
-                        <div className="flex justify-end gap-2">
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              setPosterPreview({
+                                fullName: c.full_name,
+                                runningMateName: c.running_mate_name,
+                                photoUrl: c.photo_url,
+                                runningMatePhotoUrl: c.running_mate_photo_url,
+                                positionTitle: c.election_positions?.title ?? 'Candidate',
+                                electionTitle: c.elections?.title ?? 'Official Election',
+                                institutionName:
+                                  profileQuery.data?.institution.name ??
+                                  activeMembership?.institution.name ??
+                                  'Institution',
+                                institutionLogoUrl: profileQuery.data?.profile?.logo_url ?? null,
+                                registrationNumber: c.registration_number,
+                              })
+                            }
+                          >
+                            <ImageIcon className="h-3.5 w-3.5 text-brand-primary" /> Poster
+                          </Button>
                           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border-subtle bg-surface-page px-2.5 py-1.5 text-xs font-medium text-ink-primary hover:bg-surface-muted">
                             <Upload className="h-3.5 w-3.5 text-brand-primary" />
                             <span>{c.photo_url ? 'Change Photo' : 'Add Photo'}</span>
@@ -529,6 +563,13 @@ export function CandidatesPage() {
           </div>
         </Card>
       )}
+
+      {posterPreview ? (
+        <CandidatePosterModal
+          data={posterPreview}
+          onClose={() => setPosterPreview(null)}
+        />
+      ) : null}
     </div>
   );
 }
