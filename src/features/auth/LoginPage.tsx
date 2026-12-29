@@ -3,16 +3,15 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { toast } from 'sonner';
-import { BrandLogo } from '@/components/navigation/BrandLogo';
-import { LanguageSwitcher } from '@/components/navigation/LanguageSwitcher';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert } from '@/components/ui/alert';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useI18n } from '@/lib/i18n';
+import { AuthShell } from './AuthShell';
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email address'),
@@ -26,6 +25,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -91,20 +91,21 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-surface-page px-4 py-12">
-      <div className="mb-6 flex w-full max-w-md items-center justify-between">
-        <Link to="/">
-          <BrandLogo />
-        </Link>
-        <LanguageSwitcher />
-      </div>
+    <AuthShell
+      badge="Secure Console Access"
+      headline="Every Vote Matters. Every Voice Counts."
+      subtext="Sign in to manage institutional elections, monitor live voter turnout, tally verified results, or access your portal."
+      maxWidth="md"
+    >
+      <div className="rounded-2xl border border-border-subtle bg-white p-6 shadow-sm sm:p-8">
+        <div className="mb-6">
+          <h2 className="text-2xl font-bold tracking-tight text-ink-primary">
+            {t('auth.signInTitle')}
+          </h2>
+          <p className="mt-1.5 text-sm text-ink-secondary">{t('auth.signInSubtitle')}</p>
+        </div>
 
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>{t('auth.signInTitle')}</CardTitle>
-          <CardDescription>{t('auth.signInSubtitle')}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+        <div className="space-y-4">
           {!isSupabaseConfigured ? (
             <Alert variant="warning" title="Service Temporarily Unavailable">
               Authentication service is currently offline. Please contact your platform administrator.
@@ -116,13 +117,20 @@ export function LoginPage() {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <div className="space-y-1.5">
               <Label htmlFor="email">{t('auth.email')}</Label>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                placeholder="admin@institution.org"
-                {...register('email')}
-              />
+              <div className="relative">
+                <Mail
+                  className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-ink-muted"
+                  aria-hidden="true"
+                />
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="admin@institution.org"
+                  className="h-11 rounded-xl pl-10"
+                  {...register('email')}
+                />
+              </div>
               {errors.email ? (
                 <p className="text-xs text-status-error">{errors.email.message}</p>
               ) : null}
@@ -133,35 +141,57 @@ export function LoginPage() {
                 <Label htmlFor="password">{t('auth.password')}</Label>
                 <Link
                   to="/forgot-password"
-                  className="text-xs font-medium text-brand-primary hover:underline"
+                  className="text-xs font-semibold text-brand-primary hover:underline"
                 >
                   {t('auth.forgotPassword')}
                 </Link>
               </div>
-              <Input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                {...register('password')}
-              />
+              <div className="relative">
+                <Lock
+                  className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-ink-muted"
+                  aria-hidden="true"
+                />
+                <Input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  className="h-11 rounded-xl pl-10 pr-10"
+                  {...register('password')}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-3 top-2.5 rounded-md p-1 text-ink-muted hover:text-ink-primary"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
               {errors.password ? (
                 <p className="text-xs text-status-error">{errors.password.message}</p>
               ) : null}
             </div>
 
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? t('auth.signingIn') : t('nav.signIn')}
+            <Button
+              type="submit"
+              size="lg"
+              className="mt-2 h-11 w-full rounded-xl font-semibold"
+              disabled={isSubmitting}
+            >
+              <span>{isSubmitting ? t('auth.signingIn') : t('nav.signIn')}</span>
+              {!isSubmitting ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : null}
             </Button>
           </form>
 
-          <p className="pt-2 text-center text-xs text-ink-secondary">
+          <div className="border-t border-border-subtle pt-5 text-center text-xs text-ink-secondary">
             {t('auth.newInstitution')}{' '}
-            <Link to="/register" className="font-medium text-brand-primary hover:underline">
+            <Link to="/register" className="font-semibold text-brand-primary hover:underline">
               {t('auth.registerLink')}
             </Link>
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+          </div>
+        </div>
+      </div>
+    </AuthShell>
   );
 }

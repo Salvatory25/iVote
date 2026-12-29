@@ -3,10 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { ArrowRight, Building2, Eye, EyeOff, Lock, Mail, Phone, User } from 'lucide-react';
 import { toast } from 'sonner';
-import { BrandLogo } from '@/components/navigation/BrandLogo';
-import { LanguageSwitcher } from '@/components/navigation/LanguageSwitcher';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,6 +12,7 @@ import { Alert } from '@/components/ui/alert';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { INSTITUTION_CATEGORIES } from '@/types/domain';
 import { useI18n } from '@/lib/i18n';
+import { AuthShell } from './AuthShell';
 
 const registerSchema = z
   .object({
@@ -55,6 +54,7 @@ export function RegisterPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -119,20 +119,21 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-surface-page px-4 py-12">
-      <div className="mb-6 flex w-full max-w-xl items-center justify-between">
-        <Link to="/">
-          <BrandLogo />
-        </Link>
-        <LanguageSwitcher />
-      </div>
+    <AuthShell
+      badge="Institution Onboarding"
+      headline="Launch Trusted Digital Elections in Minutes."
+      subtext="Create your dedicated institutional workspace for universities, colleges, SACCOs, associations, and corporate boards."
+      maxWidth="xl"
+    >
+      <div className="rounded-2xl border border-border-subtle bg-white p-6 shadow-sm sm:p-8">
+        <div className="mb-6">
+          <h2 className="text-2xl font-bold tracking-tight text-ink-primary">
+            {t('auth.registerTitle')}
+          </h2>
+          <p className="mt-1.5 text-sm text-ink-secondary">{t('auth.registerSubtitle')}</p>
+        </div>
 
-      <Card className="w-full max-w-xl">
-        <CardHeader>
-          <CardTitle>{t('auth.registerTitle')}</CardTitle>
-          <CardDescription>{t('auth.registerSubtitle')}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+        <div className="space-y-5">
           {!isSupabaseConfigured ? (
             <Alert variant="warning" title="Service Temporarily Unavailable">
               Institutional registration is currently offline. Please contact support.
@@ -141,96 +142,189 @@ export function RegisterPage() {
 
           {serverError ? <Alert variant="error">{serverError}</Alert> : null}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="institutionName">Institution Name</Label>
-                <Input
-                  id="institutionName"
-                  placeholder="e.g. Dar es Salaam Institute of Technology"
-                  {...register('institutionName')}
-                />
-                {errors.institutionName ? (
-                  <p className="text-xs text-status-error">{errors.institutionName.message}</p>
-                ) : null}
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
+            {/* Section 1: Institution Details */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-primary text-xs font-bold text-brand-accent">
+                  1
+                </span>
+                <p className="text-xs font-bold uppercase tracking-wider text-brand-primary">
+                  Institution Information
+                </p>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="category">Institution Category</Label>
-                <select
-                  id="category"
-                  {...register('category')}
-                  className="flex h-10 w-full rounded-md border border-border-subtle bg-surface-card px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
-                >
-                  {INSTITUTION_CATEGORIES.map((cat) => (
-                    <option key={cat.value} value={cat.value}>
-                      {cat.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="institutionName">Official Institution Name</Label>
+                  <div className="relative">
+                    <Building2
+                      className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-ink-muted"
+                      aria-hidden="true"
+                    />
+                    <Input
+                      id="institutionName"
+                      placeholder="e.g. St. Augustine University of Tanzania"
+                      className="h-11 rounded-xl pl-10"
+                      {...register('institutionName')}
+                    />
+                  </div>
+                  {errors.institutionName ? (
+                    <p className="text-xs text-status-error">{errors.institutionName.message}</p>
+                  ) : null}
+                </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="officialPhone">Official Contact Phone</Label>
-                <Input
-                  id="officialPhone"
-                  type="tel"
-                  placeholder="+255 7XX XXX XXX"
-                  {...register('officialPhone')}
-                />
-                {errors.officialPhone ? (
-                  <p className="text-xs text-status-error">{errors.officialPhone.message}</p>
-                ) : null}
-              </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="category">Institution Category</Label>
+                  <select
+                    id="category"
+                    {...register('category')}
+                    className="flex h-11 w-full rounded-xl border border-border-subtle bg-surface-card px-3.5 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+                  >
+                    {INSTITUTION_CATEGORIES.map((cat) => (
+                      <option key={cat.value} value={cat.value}>
+                        {cat.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="officialEmail">Official Institution Email</Label>
-                <Input
-                  id="officialEmail"
-                  type="email"
-                  placeholder="elections@institution.org"
-                  {...register('officialEmail')}
-                />
-                {errors.officialEmail ? (
-                  <p className="text-xs text-status-error">{errors.officialEmail.message}</p>
-                ) : null}
+                <div className="space-y-1.5">
+                  <Label htmlFor="officialPhone">Official Contact Phone</Label>
+                  <div className="relative">
+                    <Phone
+                      className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-ink-muted"
+                      aria-hidden="true"
+                    />
+                    <Input
+                      id="officialPhone"
+                      type="tel"
+                      placeholder="+255 7XX XXX XXX"
+                      className="h-11 rounded-xl pl-10"
+                      {...register('officialPhone')}
+                    />
+                  </div>
+                  {errors.officialPhone ? (
+                    <p className="text-xs text-status-error">{errors.officialPhone.message}</p>
+                  ) : null}
+                </div>
+
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="officialEmail">Official Institution Email</Label>
+                  <div className="relative">
+                    <Mail
+                      className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-ink-muted"
+                      aria-hidden="true"
+                    />
+                    <Input
+                      id="officialEmail"
+                      type="email"
+                      placeholder="elections@institution.org"
+                      className="h-11 rounded-xl pl-10"
+                      {...register('officialEmail')}
+                    />
+                  </div>
+                  {errors.officialEmail ? (
+                    <p className="text-xs text-status-error">{errors.officialEmail.message}</p>
+                  ) : null}
+                </div>
               </div>
             </div>
 
-            <div className="border-t border-border-subtle pt-4">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-                Primary Administrator Account
-              </p>
+            {/* Section 2: Primary Administrator */}
+            <div className="space-y-4 border-t border-border-subtle pt-5">
+              <div className="flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-primary text-xs font-bold text-brand-accent">
+                  2
+                </span>
+                <p className="text-xs font-bold uppercase tracking-wider text-brand-primary">
+                  Primary Administrator Account
+                </p>
+              </div>
+
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="adminFullName">Administrator Full Name</Label>
-                  <Input id="adminFullName" placeholder="Full legal name" {...register('adminFullName')} />
+                  <div className="relative">
+                    <User
+                      className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-ink-muted"
+                      aria-hidden="true"
+                    />
+                    <Input
+                      id="adminFullName"
+                      placeholder="Full legal name"
+                      className="h-11 rounded-xl pl-10"
+                      {...register('adminFullName')}
+                    />
+                  </div>
                   {errors.adminFullName ? (
                     <p className="text-xs text-status-error">{errors.adminFullName.message}</p>
                   ) : null}
                 </div>
+
                 <div className="space-y-1.5">
-                  <Label htmlFor="adminEmail">Administrator Email</Label>
-                  <Input
-                    id="adminEmail"
-                    type="email"
-                    placeholder="chairperson@institution.org"
-                    {...register('adminEmail')}
-                  />
+                  <Label htmlFor="adminEmail">Administrator Login Email</Label>
+                  <div className="relative">
+                    <Mail
+                      className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-ink-muted"
+                      aria-hidden="true"
+                    />
+                    <Input
+                      id="adminEmail"
+                      type="email"
+                      placeholder="chairperson@institution.org"
+                      className="h-11 rounded-xl pl-10"
+                      {...register('adminEmail')}
+                    />
+                  </div>
                   {errors.adminEmail ? (
                     <p className="text-xs text-status-error">{errors.adminEmail.message}</p>
                   ) : null}
                 </div>
+
                 <div className="space-y-1.5">
                   <Label htmlFor="password">Password</Label>
-                  <Input id="password" type="password" {...register('password')} />
+                  <div className="relative">
+                    <Lock
+                      className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-ink-muted"
+                      aria-hidden="true"
+                    />
+                    <Input
+                      id="password"
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder="Min. 10 chars, 1 uppercase, 1 number"
+                      className="h-11 rounded-xl pl-10 pr-10"
+                      {...register('password')}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute right-3 top-2.5 rounded-md p-1 text-ink-muted hover:text-ink-primary"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                   {errors.password ? (
                     <p className="text-xs text-status-error">{errors.password.message}</p>
                   ) : null}
                 </div>
+
                 <div className="space-y-1.5">
                   <Label htmlFor="confirmPassword">Confirm Password</Label>
-                  <Input id="confirmPassword" type="password" {...register('confirmPassword')} />
+                  <div className="relative">
+                    <Lock
+                      className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-ink-muted"
+                      aria-hidden="true"
+                    />
+                    <Input
+                      id="confirmPassword"
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder="Re-enter password"
+                      className="h-11 rounded-xl pl-10"
+                      {...register('confirmPassword')}
+                    />
+                  </div>
                   {errors.confirmPassword ? (
                     <p className="text-xs text-status-error">{errors.confirmPassword.message}</p>
                   ) : null}
@@ -238,9 +332,13 @@ export function RegisterPage() {
               </div>
             </div>
 
-            <div className="space-y-1">
-              <label className="flex items-start gap-2.5 text-xs text-ink-secondary">
-                <input type="checkbox" className="mt-0.5" {...register('acceptTerms')} />
+            <div className="rounded-xl border border-border-subtle bg-surface-page p-3.5">
+              <label className="flex cursor-pointer items-start gap-2.5 text-xs text-ink-secondary">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 rounded border-border-strong accent-brand-primary"
+                  {...register('acceptTerms')}
+                />
                 <span>
                   I confirm I am authorized to register this institution and agree to the{' '}
                   <Link to="/terms" target="_blank" className="font-semibold text-brand-primary underline">
@@ -250,23 +348,29 @@ export function RegisterPage() {
                 </span>
               </label>
               {errors.acceptTerms ? (
-                <p className="text-xs text-status-error">{errors.acceptTerms.message}</p>
+                <p className="mt-1.5 text-xs text-status-error">{errors.acceptTerms.message}</p>
               ) : null}
             </div>
 
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? 'Creating institutional account...' : 'Register Institution'}
+            <Button
+              type="submit"
+              size="lg"
+              className="h-11 w-full rounded-xl font-semibold"
+              disabled={isSubmitting}
+            >
+              <span>{isSubmitting ? 'Creating institutional account...' : 'Register Institution'}</span>
+              {!isSubmitting ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : null}
             </Button>
           </form>
 
-          <p className="pt-2 text-center text-xs text-ink-secondary">
+          <div className="border-t border-border-subtle pt-5 text-center text-xs text-ink-secondary">
             Already registered?{' '}
-            <Link to="/login" className="font-medium text-brand-primary hover:underline">
+            <Link to="/login" className="font-semibold text-brand-primary hover:underline">
               Sign in to your account
             </Link>
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+          </div>
+        </div>
+      </div>
+    </AuthShell>
   );
 }

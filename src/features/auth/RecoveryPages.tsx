@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BrandLogo } from '@/components/navigation/BrandLogo';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ArrowRight, Mail, MailCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert } from '@/components/ui/alert';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { AuthShell } from './AuthShell';
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -34,18 +34,21 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-surface-page px-4 py-12">
-      <Link to="/" className="mb-6">
-        <BrandLogo />
-      </Link>
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Reset Password</CardTitle>
-          <CardDescription>
+    <AuthShell
+      badge="Account Recovery"
+      headline="Recover Your Institutional Access Safely."
+      subtext="Enter your registered account email to receive a secure password reset link."
+      maxWidth="md"
+    >
+      <div className="rounded-2xl border border-border-subtle bg-white p-6 shadow-sm sm:p-8">
+        <div className="mb-6">
+          <h2 className="text-2xl font-bold tracking-tight text-ink-primary">Reset Password</h2>
+          <p className="mt-1.5 text-sm text-ink-secondary">
             Enter your account email and we will send password recovery instructions.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+          </p>
+        </div>
+
+        <div className="space-y-4">
           {sent ? (
             <Alert variant="success" title="Check Your Inbox">
               If an account exists for <strong>{email}</strong>, a password reset link has been
@@ -56,28 +59,41 @@ export function ForgotPasswordPage() {
               {error ? <Alert variant="error">{error}</Alert> : null}
               <div className="space-y-1.5">
                 <Label htmlFor="reset-email">Email Address</Label>
-                <Input
-                  id="reset-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@institution.org"
-                />
+                <div className="relative">
+                  <Mail
+                    className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-ink-muted"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    id="reset-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="admin@institution.org"
+                    className="h-11 rounded-xl pl-10"
+                  />
+                </div>
               </div>
-              <Button type="submit" className="w-full" disabled={submitting}>
-                {submitting ? 'Sending...' : 'Send Reset Link'}
+              <Button
+                type="submit"
+                size="lg"
+                className="h-11 w-full rounded-xl font-semibold"
+                disabled={submitting}
+              >
+                <span>{submitting ? 'Sending...' : 'Send Reset Link'}</span>
+                {!submitting ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : null}
               </Button>
             </form>
           )}
-          <p className="text-center text-xs text-ink-secondary">
-            <Link to="/login" className="font-medium text-brand-primary hover:underline">
+          <div className="border-t border-border-subtle pt-4 text-center text-xs text-ink-secondary">
+            <Link to="/login" className="font-semibold text-brand-primary hover:underline">
               Return to Sign In
             </Link>
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+          </div>
+        </div>
+      </div>
+    </AuthShell>
   );
 }
 
@@ -86,28 +102,34 @@ export function VerifyEmailPage() {
   const email = (location.state as { email?: string } | null)?.email;
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-surface-page px-4 py-12">
-      <Link to="/" className="mb-6">
-        <BrandLogo />
-      </Link>
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Verify Your Email Address</CardTitle>
-          <CardDescription>
-            Institutional accounts require verified administrator email ownership before activation.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Alert variant="info" title="Confirmation Link Sent">
-            {email
-              ? `We sent a verification link to ${email}. Open the link to confirm your email and finalize institutional registration.`
-              : 'Open the confirmation link sent to your email address to activate your account.'}
-          </Alert>
-          <Button variant="outline" className="w-full" asChild>
-            <Link to="/login">Proceed to Sign In</Link>
+    <AuthShell
+      badge="Email Verification"
+      headline="Confirm Your Institutional Email."
+      subtext="For election security, every institutional administrator must verify their email ownership before accessing the console."
+      maxWidth="md"
+    >
+      <div className="rounded-2xl border border-border-subtle bg-white p-6 text-center shadow-sm sm:p-8">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-muted text-brand-primary">
+          <MailCheck className="h-7 w-7" aria-hidden="true" />
+        </div>
+        <h2 className="text-2xl font-bold tracking-tight text-ink-primary">
+          Verify Your Email Address
+        </h2>
+        <p className="mt-2 text-sm text-ink-secondary">
+          {email
+            ? `We sent a confirmation link to ${email}. Open your inbox and click the link to activate your account.`
+            : 'Open the confirmation link sent to your email address to activate your institutional account.'}
+        </p>
+
+        <div className="mt-6">
+          <Button size="lg" className="h-11 w-full rounded-xl font-semibold" asChild>
+            <Link to="/login">
+              Proceed to Sign In
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </Button>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </div>
+    </AuthShell>
   );
 }
