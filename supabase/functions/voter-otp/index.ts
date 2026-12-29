@@ -45,7 +45,7 @@ function buildOtpEmailHtml(params: {
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#FFFFFF;border:1px solid #DCE5E1;border-radius:14px;overflow:hidden;">
             <tr>
               <td style="background:#133D36;padding:24px 28px;">
-                <span style="display:inline-block;background:#D9F95B;color:#133D36;font-weight:800;font-size:13px;padding:4px 10px;border-radius:6px;letter-spacing:0.5px;">iVote</span>
+                <span style="display:inline-block;background:#D9F95B;color:#133D36;font-weight:800;font-size:13px;padding:4px 10px;border-radius:6px;letter-spacing:0.5px;">iVote System</span>
                 <p style="margin:12px 0 0;color:#FFFFFF;font-size:18px;font-weight:700;line-height:1.3;">${safeTitle}</p>
                 <p style="margin:4px 0 0;color:#B5CAC5;font-size:12px;">${safeInst} &bull; Ref: ${safeRef}</p>
               </td>
@@ -68,7 +68,7 @@ function buildOtpEmailHtml(params: {
             </tr>
             <tr>
               <td style="background:#F7FAF8;border-top:1px solid #E5ECE9;padding:16px 28px;text-align:center;">
-                <p style="margin:0;font-size:11px;color:#64748B;">iVote &mdash; Every Vote Matters. Every Voice Counts.</p>
+                <p style="margin:0;font-size:11px;color:#64748B;">iVote System &mdash; Every Vote Matters. Every Voice Counts.</p>
               </td>
             </tr>
           </table>
@@ -90,9 +90,9 @@ async function sendEmailOtp(params: {
 }): Promise<{ ok: boolean; errorMessage?: string }> {
   // Clean transactional subject (avoiding digits/ALL-CAPS spam triggers)
   const subject = `${params.electionTitle} — Verification Code`;
-  const text = `Hello ${params.voterName},\n\nYour one-time verification code for ${params.electionTitle} (${params.electionRef}) is: ${params.otpCode}\n\nThis code expires in 5 minutes. Do not share it with anyone.\n\niVote — Verify the voter, protect the vote.`;
+  const text = `Hello ${params.voterName},\n\nYour one-time verification code for ${params.electionTitle} (${params.electionRef}) is: ${params.otpCode}\n\nThis code expires in 5 minutes. Do not share it with anyone.\n\niVote System — Every Vote Matters. Every Voice Counts.`;
   const html = buildOtpEmailHtml(params);
-  const displayFromName = params.fromName || `${params.institutionName} Elections`;
+  const displayFromName = 'iVote System';
 
   // 1. Resend API (preferred when a valid Resend key + verified custom domain are configured)
   const apiKey = Deno.env.get('IVOTE_EMAIL_API_KEY')?.trim();
