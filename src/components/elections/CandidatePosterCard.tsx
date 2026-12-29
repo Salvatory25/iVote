@@ -63,15 +63,15 @@ export function CandidatePosterCard({
       </div>
 
       {/* Giant Bold "VOTE" Backdrop + Crisp Candidate Portrait(s) */}
-      <div className={`relative z-10 flex flex-col items-center px-3 pt-2 ${compact ? 'pb-2' : 'pb-3'}`}>
-        {/* Giant VOTE typography behind portrait */}
+      <div className={`relative z-10 flex flex-col items-center px-4 pt-3 ${compact ? 'pb-3' : 'pb-4'}`}>
+        {/* Giant VOTE typography clearly visible behind portrait */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-1 flex justify-center overflow-hidden"
+          className="pointer-events-none absolute inset-x-0 top-2 flex justify-center overflow-hidden"
         >
           <span
-            className={`font-black uppercase leading-none tracking-tighter text-brand-primary/90 ${
-              compact ? 'text-[76px] sm:text-[84px]' : 'text-[108px] sm:text-[124px]'
+            className={`font-black uppercase leading-none tracking-tight text-brand-primary ${
+              compact ? 'text-[88px] sm:text-[108px]' : 'text-[116px] sm:text-[132px]'
             }`}
           >
             VOTE
@@ -79,55 +79,49 @@ export function CandidatePosterCard({
         </div>
 
         {/* Portrait Showcase (Single or Joint President & Vice Ticket) */}
-        <div className={`relative z-10 mt-5 w-full ${compact ? 'h-56 sm:h-60' : 'h-72 sm:h-80'}`}>
+        <div className={`relative z-10 mt-10 w-full ${compact ? 'h-64 sm:h-72' : 'h-72 sm:h-80'}`}>
           {hasRunningMate ? (
-            <div className="grid h-full w-full grid-cols-2 gap-1.5">
-              <div className="relative h-full overflow-hidden rounded-xl border-2 border-white bg-surface-muted shadow-md">
+            <div className="grid h-full w-full grid-cols-2 gap-3">
+              <div className="relative h-full overflow-hidden rounded-xl bg-transparent">
                 {data.photoUrl ? (
                   <img
                     src={data.photoUrl}
                     alt={data.fullName}
                     loading="lazy"
-                    className="h-full w-full object-cover object-top"
+                    className="h-full w-full object-cover object-top drop-shadow-md"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-brand-primary text-2xl font-black text-brand-accent">
+                  <div className="flex h-full w-full items-center justify-center rounded-xl bg-brand-primary text-2xl font-black text-brand-accent">
                     {data.fullName.slice(0, 2).toUpperCase()}
                   </div>
                 )}
-                <span className="absolute bottom-1.5 left-1.5 rounded bg-brand-primary/90 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-brand-accent">
-                  Candidate
-                </span>
               </div>
-              <div className="relative h-full overflow-hidden rounded-xl border-2 border-white bg-surface-muted shadow-md">
+              <div className="relative h-full overflow-hidden rounded-xl bg-transparent">
                 {data.runningMatePhotoUrl ? (
                   <img
                     src={data.runningMatePhotoUrl}
                     alt={data.runningMateName ?? 'Vice'}
                     loading="lazy"
-                    className="h-full w-full object-cover object-top"
+                    className="h-full w-full object-cover object-top drop-shadow-md"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-brand-navySoft text-2xl font-black text-white">
+                  <div className="flex h-full w-full items-center justify-center rounded-xl bg-brand-navySoft text-2xl font-black text-white">
                     {(data.runningMateName ?? 'VP').slice(0, 2).toUpperCase()}
                   </div>
                 )}
-                <span className="absolute bottom-1.5 left-1.5 rounded bg-brand-primary/90 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">
-                  Vice
-                </span>
               </div>
             </div>
           ) : (
-            <div className="mx-auto h-full w-4/5 overflow-hidden rounded-xl border-2 border-white bg-surface-muted shadow-md">
+            <div className="mx-auto h-full w-3/4 overflow-hidden rounded-xl bg-transparent">
               {data.photoUrl ? (
                 <img
                   src={data.photoUrl}
                   alt={data.fullName}
                   loading="lazy"
-                  className="h-full w-full object-cover object-top"
+                  className="h-full w-full object-cover object-top drop-shadow-md"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-brand-primary text-3xl font-black text-brand-accent">
+                <div className="flex h-full w-full items-center justify-center rounded-xl bg-brand-primary text-3xl font-black text-brand-accent">
                   {data.fullName.slice(0, 2).toUpperCase()}
                 </div>
               )}
@@ -137,25 +131,25 @@ export function CandidatePosterCard({
 
         {/* Bottom Deep Forest Nameplate + Fingerprint Emblem + Electric Lime Position Pill */}
         <div className="relative z-20 -mt-5 w-full">
-          <div className="rounded-xl bg-brand-primary px-3.5 pb-4 pt-3 text-white shadow-md">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-brand-accent">
-                <Fingerprint className="h-7 w-7" aria-hidden="true" />
+          <div className="rounded-xl bg-brand-primary px-4 pb-5 pt-3.5 text-white shadow-md">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/10 text-brand-accent">
+                <Fingerprint className="h-8 w-8" aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1">
                 <p
-                  className={`truncate font-black uppercase leading-tight tracking-tight text-white ${
-                    compact ? 'text-sm sm:text-base' : 'text-lg sm:text-xl'
+                  className={`font-black uppercase leading-tight tracking-tight text-white ${
+                    compact ? 'text-base sm:text-lg' : 'text-lg sm:text-xl'
                   }`}
                 >
                   {data.fullName}
                 </p>
                 {hasRunningMate ? (
-                  <p className="truncate text-xs font-bold uppercase tracking-wide text-brand-accent">
+                  <p className="mt-0.5 text-xs font-bold uppercase leading-snug tracking-wide text-brand-accent sm:text-sm">
                     &amp; {data.runningMateName} (VICE)
                   </p>
                 ) : null}
-                <p className="mt-0.5 truncate text-[10px] font-semibold uppercase tracking-wider text-white/75">
+                <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-white/75">
                   {data.electionTitle}
                   {data.ballotNumber ? ` • #${data.ballotNumber}` : ''}
                 </p>
@@ -164,8 +158,8 @@ export function CandidatePosterCard({
           </div>
 
           {/* Electric Lime Position Ribbon */}
-          <div className="-mt-2.5 mx-3 rounded-lg bg-brand-accent px-3 py-1 text-center shadow-sm">
-            <p className="truncate text-[11px] font-black uppercase tracking-wider text-brand-primary">
+          <div className="-mt-3 mx-4 rounded-lg bg-brand-accent px-4 py-1.5 text-center shadow-sm">
+            <p className="truncate text-xs font-black uppercase tracking-wider text-brand-primary">
               {data.positionTitle}
             </p>
           </div>

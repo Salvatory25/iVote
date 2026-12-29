@@ -664,7 +664,17 @@ export function PublicVotingPage() {
                         {pos.description ? <CardDescription>{pos.description}</CardDescription> : null}
                       </CardHeader>
                       <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        <div
+                          className={`grid grid-cols-1 gap-6 ${
+                            pos.candidates.length === 1
+                              ? 'mx-auto max-w-lg'
+                              : pos.candidates.length === 2
+                                ? 'md:grid-cols-2'
+                                : pos.candidates.length === 3
+                                  ? 'md:grid-cols-3'
+                                  : 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+                          }`}
+                        >
                           {pos.candidates.map((cand, cIdx) => {
                             const selected = sel.candidateIds.includes(cand.id);
                             return (
