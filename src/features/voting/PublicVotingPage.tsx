@@ -355,14 +355,14 @@ export function PublicVotingPage() {
   const activeStepIndex = STAGE_TO_STEP[stage];
 
   return (
-    <div className="min-h-screen bg-[#F7FAF8] text-[#0E1715]">
-      <header className="border-b border-[#E5ECE9] bg-white">
-        <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4 sm:px-6">
+    <div className="min-h-screen w-full bg-surface-page text-ink-primary">
+      <header className="sticky top-0 z-30 w-full border-b border-border-subtle bg-white/95 backdrop-blur-sm">
+        <div className="flex h-16 w-full items-center justify-between px-4 sm:px-6 lg:px-10">
           <Link to="/" className="inline-flex items-center">
             <BrandLogo size="sm" />
           </Link>
           <div className="flex items-center gap-3">
-            <span className="hidden items-center gap-1.5 text-xs font-medium text-[#133D36] sm:inline-flex">
+            <span className="hidden items-center gap-1.5 text-xs font-medium text-brand-primary sm:inline-flex">
               <Lock className="h-3.5 w-3.5" aria-hidden="true" />
               Private Voting
             </span>
@@ -371,7 +371,7 @@ export function PublicVotingPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+      <main className="w-full px-3 py-5 sm:px-6 sm:py-8 lg:px-10">
         {stage === 'loading' ? (
           <div className="space-y-4">
             <Skeleton className="h-10 w-72" />
@@ -662,8 +662,8 @@ export function PublicVotingPage() {
                         </div>
                         {pos.description ? <CardDescription>{pos.description}</CardDescription> : null}
                       </CardHeader>
-                      <CardContent className="space-y-3">
-                        <div className="grid gap-3 sm:grid-cols-2">
+                      <CardContent className="space-y-4">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                           {pos.candidates.map((cand, cIdx) => {
                             const selected = sel.candidateIds.includes(cand.id);
                             const hasRunningMate = Boolean(cand.running_mate_name);
@@ -672,84 +672,120 @@ export function PublicVotingPage() {
                                 key={cand.id}
                                 type="button"
                                 onClick={() => toggleCandidate(pos, cand.id)}
-                                className={`relative flex flex-col gap-3 rounded-2xl border p-4 text-left transition-all ${
+                                className={`group relative flex flex-col overflow-hidden rounded-2xl border text-left transition-all ${
                                   selected
-                                    ? 'border-[#133D36] bg-[#EEF3F1] ring-2 ring-[#133D36]'
-                                    : 'border-[#DCE5E1] bg-white hover:border-[#9EB5AE] hover:bg-[#F9FBFA]'
+                                    ? 'border-brand-primary bg-surface-muted ring-2 ring-brand-primary shadow-md'
+                                    : 'border-border-subtle bg-white hover:border-brand-primary/50 hover:shadow-sm'
                                 }`}
                               >
-                                <div className="flex items-center justify-between">
+                                {/* Large, Unobstructed Portrait Frame (Full Clarity & Transparency) */}
+                                <div className="relative w-full overflow-hidden bg-surface-muted">
+                                  {hasRunningMate ? (
+                                    <div className="grid grid-cols-2 gap-0.5 bg-white">
+                                      <div className="relative h-56 w-full overflow-hidden bg-surface-muted sm:h-60">
+                                        {cand.photo_url ? (
+                                          <img
+                                            src={cand.photo_url}
+                                            alt={cand.full_name}
+                                            loading="lazy"
+                                            className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
+                                          />
+                                        ) : (
+                                          <div className="flex h-full w-full items-center justify-center bg-brand-primary text-2xl font-bold text-brand-accent">
+                                            {cand.full_name.slice(0, 2).toUpperCase()}
+                                          </div>
+                                        )}
+                                        <span className="absolute bottom-2 left-2 rounded bg-brand-navy/85 px-2 py-0.5 text-[10px] font-semibold text-white">
+                                          Candidate
+                                        </span>
+                                      </div>
+                                      <div className="relative h-56 w-full overflow-hidden bg-surface-muted sm:h-60">
+                                        {cand.running_mate_photo_url ? (
+                                          <img
+                                            src={cand.running_mate_photo_url}
+                                            alt={cand.running_mate_name ?? 'Vice'}
+                                            loading="lazy"
+                                            className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
+                                          />
+                                        ) : (
+                                          <div className="flex h-full w-full items-center justify-center bg-brand-navySoft text-2xl font-bold text-white">
+                                            {(cand.running_mate_name ?? 'VP').slice(0, 2).toUpperCase()}
+                                          </div>
+                                        )}
+                                        <span className="absolute bottom-2 left-2 rounded bg-brand-navy/85 px-2 py-0.5 text-[10px] font-semibold text-white">
+                                          Vice
+                                        </span>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div className="relative h-64 w-full overflow-hidden bg-surface-muted sm:h-72">
+                                      {cand.photo_url ? (
+                                        <img
+                                          src={cand.photo_url}
+                                          alt={cand.full_name}
+                                          loading="lazy"
+                                          className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
+                                        />
+                                      ) : (
+                                        <div className="flex h-full w-full items-center justify-center bg-brand-primary text-3xl font-bold text-brand-accent">
+                                          {cand.full_name.slice(0, 2).toUpperCase()}
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+
+                                  {/* Ticket Number & Selection Pill Overlay */}
                                   <span
-                                    className={`inline-flex items-center rounded-md px-2 py-0.5 font-mono text-xs font-bold ${
+                                    className={`absolute left-3 top-3 inline-flex items-center rounded-lg px-2.5 py-1 font-mono text-xs font-bold shadow-sm ${
                                       selected
-                                        ? 'bg-[#133D36] text-[#D9F95B]'
-                                        : 'bg-[#EEF3F1] text-[#133D36]'
+                                        ? 'bg-brand-primary text-brand-accent'
+                                        : 'bg-white/95 text-brand-primary'
                                     }`}
                                   >
                                     #{cIdx + 1}
                                   </span>
                                   {selected ? (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-[#133D36] px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                                      <CheckCircle2 className="h-3.5 w-3.5 text-[#D9F95B]" />
+                                    <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-brand-primary px-3 py-1 text-xs font-semibold text-white shadow-sm">
+                                      <CheckCircle2 className="h-3.5 w-3.5 text-brand-accent" />
                                       Selected
                                     </span>
-                                  ) : (
-                                    <span className="text-[11px] font-medium text-[#80918D]">
-                                      Tap to select
-                                    </span>
-                                  )}
+                                  ) : null}
                                 </div>
 
-                                {/* Primary Candidate + Optional Running Mate (President & Vice President) */}
-                                <div className="flex items-center gap-3">
-                                  <div className="flex -space-x-2">
-                                    {cand.photo_url ? (
-                                      <img
-                                        src={cand.photo_url}
-                                        alt={cand.full_name}
-                                        className="h-14 w-14 rounded-xl border-2 border-white object-cover"
-                                      />
-                                    ) : (
-                                      <div className="flex h-14 w-14 items-center justify-center rounded-xl border-2 border-white bg-[#133D36] text-sm font-bold text-[#D9F95B]">
-                                        {cand.full_name.slice(0, 2).toUpperCase()}
-                                      </div>
-                                    )}
+                                {/* Candidate Details & Action Footer */}
+                                <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+                                  <div className="space-y-1">
+                                    <p className="text-base font-bold leading-snug text-ink-primary">
+                                      {cand.full_name}
+                                    </p>
                                     {hasRunningMate ? (
-                                      cand.running_mate_photo_url ? (
-                                        <img
-                                          src={cand.running_mate_photo_url}
-                                          alt={cand.running_mate_name ?? 'Running Mate'}
-                                          className="h-14 w-14 rounded-xl border-2 border-white object-cover"
-                                        />
-                                      ) : (
-                                        <div className="flex h-14 w-14 items-center justify-center rounded-xl border-2 border-white bg-[#23594F] text-sm font-bold text-white">
-                                          {(cand.running_mate_name ?? 'VP').slice(0, 2).toUpperCase()}
-                                        </div>
-                                      )
-                                    ) : null}
-                                  </div>
-
-                                  <div className="min-w-0 flex-1">
-                                    <p className="font-bold text-[#0E1715]">{cand.full_name}</p>
-                                    {hasRunningMate ? (
-                                      <p className="text-xs font-medium text-[#133D36]">
+                                      <p className="text-sm font-semibold text-brand-primary">
                                         &amp; {cand.running_mate_name}{' '}
-                                        <span className="text-[#5B6B67]">(Vice)</span>
+                                        <span className="font-normal text-ink-secondary">(Vice)</span>
                                       </p>
                                     ) : null}
                                     {cand.registration_number ? (
-                                      <p className="font-mono text-[11px] text-[#5B6B67]">
+                                      <p className="font-mono text-xs text-ink-secondary">
                                         {cand.registration_number}
                                       </p>
                                     ) : null}
+                                    {cand.manifesto ? (
+                                      <p className="line-clamp-3 pt-1 text-xs leading-relaxed text-ink-secondary">
+                                        {cand.manifesto}
+                                      </p>
+                                    ) : null}
+                                  </div>
+
+                                  <div
+                                    className={`mt-1 flex items-center justify-center rounded-xl py-2 text-xs font-semibold transition-colors ${
+                                      selected
+                                        ? 'bg-brand-primary text-brand-accent'
+                                        : 'bg-surface-muted text-brand-primary group-hover:bg-brand-primary group-hover:text-white'
+                                    }`}
+                                  >
+                                    {selected ? 'Selected for this Position ✓' : 'Tap to Choose'}
                                   </div>
                                 </div>
-
-                                {cand.manifesto ? (
-                                  <p className="line-clamp-2 text-xs leading-relaxed text-[#5B6B67]">
-                                    {cand.manifesto}
-                                  </p>
-                                ) : null}
                               </button>
                             );
                           })}
@@ -759,13 +795,13 @@ export function PublicVotingPage() {
                           <button
                             type="button"
                             onClick={() => toggleAbstain(pos)}
-                            className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                            className={`w-full rounded-lg border px-3.5 py-2 text-xs font-medium sm:w-auto ${
                               sel.abstained
-                                ? 'border-[#133D36] bg-[#133D36] text-white'
+                                ? 'border-brand-primary bg-brand-primary text-white'
                                 : 'border-border-subtle text-ink-secondary hover:bg-surface-muted'
                             }`}
                           >
-                            {sel.abstained ? 'Skipping this position' : 'Skip / Do not vote for this position'}
+                            {sel.abstained ? 'Skipping this position ✓' : 'Skip / Do not vote for this position'}
                           </button>
                         ) : null}
                       </CardContent>
@@ -776,7 +812,7 @@ export function PublicVotingPage() {
                 <div className="flex justify-end">
                   <Button
                     size="lg"
-                    className="bg-[#133D36] hover:bg-[#0E2F2A]"
+                    className="w-full bg-brand-primary hover:bg-brand-primaryHover sm:w-auto"
                     onClick={() => setStage('review')}
                   >
                     Check My Choices
@@ -787,14 +823,14 @@ export function PublicVotingPage() {
 
             {/* STEP 4: Review & Submit */}
             {stage === 'review' ? (
-              <Card className="rounded-2xl">
+              <Card className="mx-auto max-w-3xl rounded-2xl">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Vote className="h-4 w-4 text-[#133D36]" />
+                    <Vote className="h-4 w-4 text-brand-primary" />
                     Step 4: Double-Check Your Choices
                   </CardTitle>
                   <CardDescription>
-                    Make sure your choices are right. Once you press Submit Vote, it is final and
+                    Make sure your choices are right. Once you press Submit My Vote, it is final and
                     you cannot vote again.
                   </CardDescription>
                 </CardHeader>
@@ -802,25 +838,46 @@ export function PublicVotingPage() {
                   <div className="divide-y divide-border-subtle rounded-xl border border-border-subtle">
                     {data.positions.map((pos) => {
                       const sel = selections[pos.id];
-                      const chosenLabels = (sel?.candidateIds ?? [])
-                        .map((id) => {
-                          const c = pos.candidates.find((item) => item.id === id);
-                          if (!c) return null;
-                          return c.running_mate_name
-                            ? `${c.full_name} & ${c.running_mate_name}`
-                            : c.full_name;
-                        })
-                        .filter(Boolean);
+                      const chosenCands = (sel?.candidateIds ?? [])
+                        .map((id) => pos.candidates.find((item) => item.id === id))
+                        .filter((c): c is PublicCandidate => Boolean(c));
                       return (
-                        <div key={pos.id} className="flex items-center justify-between px-4 py-3 text-sm">
+                        <div
+                          key={pos.id}
+                          className="flex flex-col gap-2 px-4 py-3.5 text-sm sm:flex-row sm:items-center sm:justify-between"
+                        >
                           <span className="font-semibold text-ink-primary">{pos.title}</span>
-                          <span className="text-ink-secondary">
-                            {sel?.abstained
-                              ? 'Skipped'
-                              : chosenLabels.length > 0
-                                ? chosenLabels.join(', ')
-                                : 'No choice'}
-                          </span>
+                          {sel?.abstained ? (
+                            <span className="text-ink-secondary">Skipped</span>
+                          ) : chosenCands.length > 0 ? (
+                            <div className="flex flex-wrap items-center gap-3">
+                              {chosenCands.map((c) => (
+                                <div key={c.id} className="flex items-center gap-2">
+                                  {c.photo_url ? (
+                                    <img
+                                      src={c.photo_url}
+                                      alt={c.full_name}
+                                      className="h-9 w-9 rounded-lg border border-border-subtle object-cover object-top"
+                                    />
+                                  ) : null}
+                                  {c.running_mate_photo_url ? (
+                                    <img
+                                      src={c.running_mate_photo_url}
+                                      alt={c.running_mate_name ?? 'Vice'}
+                                      className="h-9 w-9 rounded-lg border border-border-subtle object-cover object-top"
+                                    />
+                                  ) : null}
+                                  <span className="font-medium text-brand-primary">
+                                    {c.running_mate_name
+                                      ? `${c.full_name} & ${c.running_mate_name}`
+                                      : c.full_name}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-ink-secondary">No choice</span>
+                          )}
                         </div>
                       );
                     })}
@@ -831,13 +888,13 @@ export function PublicVotingPage() {
                     back in or vote a second time.
                   </Alert>
 
-                  <div className="flex justify-between gap-3">
-                    <Button variant="outline" onClick={() => setStage('ballot')}>
+                  <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
+                    <Button variant="outline" className="w-full sm:w-auto" onClick={() => setStage('ballot')}>
                       Go Back &amp; Change
                     </Button>
                     <Button
                       size="lg"
-                      className="bg-[#133D36] hover:bg-[#0E2F2A]"
+                      className="w-full bg-brand-primary hover:bg-brand-primaryHover sm:w-auto"
                       disabled={submittingBallot}
                       onClick={() => void handleSubmitBallot()}
                     >
