@@ -54,7 +54,7 @@ export function AuthShell({
           </Link>
         </div>
 
-        <div className="relative z-10 my-auto py-8">
+        <div className="relative z-10 mt-6 flex-1 pb-8">
           {leftLogoMode === 'above-badge' ? (
             <div className="mb-6">
               <Link to="/" aria-label="iVote Home" className="inline-block">
